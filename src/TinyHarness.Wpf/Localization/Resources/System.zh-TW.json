@@ -1,0 +1,15 @@
+{
+  "System.BackupFileRequired": "尚未選擇備份檔案。",
+  "System.BackupFileMissing": "備份檔案不存在。",
+  "System.RestoreScheduled": "備份資料已準備匯入，重新啟動軟體後將自動完成還原。",
+  "System.ImportFailed": "匯入失敗：{0}",
+  "System.BackupDriveRequired": "尚未選擇卸除式儲存裝置。",
+  "System.BackupCompleted": "備份完成，已儲存至 {0}",
+  "System.BackupFailed": "備份失敗：{0}",
+  "System.BackupDueNoDrive": "已超過備份週期，但未偵測到卸除式儲存裝置。",
+  "System.RemovableDrive": "卸除式儲存裝置",
+  "System.ThemeReadFailed": "無法讀取外觀設定，已還原預設佈景主題。",
+  "System.OriginalPasswordInvalid": "原始密碼不正確。",
+  "System.NewPasswordRequired": "新密碼不得為空白。",
+  "System.ResetFailed": "清除專案資料失敗：{0}"
+}

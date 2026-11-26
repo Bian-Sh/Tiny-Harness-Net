@@ -1,0 +1,21 @@
+{
+  "InputFilter.Close": "关闭查询",
+  "InputFilter.Search": "查询候选",
+  "InputFilter.Apply": "使用所选记录",
+  "InputFilter.Selected": "已选记录",
+  "InputFilter.SelectionLimit": "最多选择 {0} 条记录",
+  "InputFilter.Loading": "正在查询…",
+  "InputFilter.Failed": "查询未完成，请重试。原答案未更改。",
+  "InputFilter.Empty": "没有匹配的记录",
+  "InputFilter.Count": "{0} 条记录",
+  "InputFilter.LocalCount": "当前查询结果：{0} / {1} 条",
+  "InputFilter.More": "已显示 {0} 条，还有更多匹配记录",
+  "InputFilter.customers": "查询客户",
+  "InputFilter.products": "查询产品",
+  "InputFilter.orders": "查询订单",
+  "InputFilter.parameters": "查询产品参数",
+  "InputFilter.handles": "查询拉手",
+  "InputFilter.hole_directions": "查询孔向",
+  "InputFilter.product_usage": "查询产品使用客户",
+  "InputFilter.customer_prices": "查询客户报价"
+}

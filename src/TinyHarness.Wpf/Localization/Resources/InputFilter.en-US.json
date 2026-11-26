@@ -1,0 +1,21 @@
+{
+  "InputFilter.Close": "Close lookup",
+  "InputFilter.Search": "Search candidates",
+  "InputFilter.Apply": "Use selected records",
+  "InputFilter.Selected": "Selected records",
+  "InputFilter.SelectionLimit": "Select up to {0} records",
+  "InputFilter.Loading": "Searching…",
+  "InputFilter.Failed": "Lookup incomplete. Please retry. Your answer has not changed.",
+  "InputFilter.Empty": "No matching records",
+  "InputFilter.Count": "{0} records",
+  "InputFilter.LocalCount": "Current query results: {0} / {1}",
+  "InputFilter.More": "Showing {0} records; more matches available",
+  "InputFilter.customers": "Find customers",
+  "InputFilter.products": "Find products",
+  "InputFilter.orders": "Find orders",
+  "InputFilter.parameters": "Find product parameters",
+  "InputFilter.handles": "Find handles",
+  "InputFilter.hole_directions": "Find hole directions",
+  "InputFilter.product_usage": "Find customers using products",
+  "InputFilter.customer_prices": "Find customer prices"
+}

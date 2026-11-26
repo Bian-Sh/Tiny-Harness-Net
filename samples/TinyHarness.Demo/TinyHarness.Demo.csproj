@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <Title>Tiny Harness</Title>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Net.Codecrete.QrCodeGenerator" Version="2.0.7" />
+    <ProjectReference Include="../../src/TinyHarness.Core/TinyHarness.Core.csproj" />
+    <ProjectReference Include="../../src/TinyHarness.Configuration/TinyHarness.Configuration.csproj" />
+    <ProjectReference Include="../../src/TinyHarness.OpenAI/TinyHarness.OpenAI.csproj" />
+    <ProjectReference Include="../../src/TinyHarness.WeChat/TinyHarness.WeChat.csproj" />
+    <ProjectReference Include="../../src/TinyHarness.Wpf/TinyHarness.Wpf.csproj" />
+    <InternalsVisibleTo Include="TinyHarness.Demo.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,40 @@
+<UserControl xmlns:loc="clr-namespace:TinyHarness.Wpf.Localization" x:Name="TitleBarRoot" x:Class="TinyHarness.Wpf.WindowTitleBar" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:TinyHarness.Wpf" Height="36">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <!-- 独立窗口可先于宿主资源加载，标题栏显式声明公共按钮样式依赖。 -->
+            <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/TinyHarness.Wpf;component/Themes/Controls.xaml"/></ResourceDictionary.MergedDictionaries>
+            <Style x:Key="CaptionButton" TargetType="Button" BasedOn="{StaticResource TinyHarness.CaptionButton}"/>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid Background="Transparent"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0" IsHitTestVisible="False" Visibility="{Binding BrandingVisibility, ElementName=TitleBarRoot}"><TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" Foreground="{DynamicResource TinyHarness.Muted}" VerticalAlignment="Center"/></StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <Button x:Name="AssistantButton" FontSize="16" Visibility="{Binding ApplicationToolsVisibility, ElementName=TitleBarRoot}" AutomationProperties.Name="{loc:Text Shell.AiAssistant}" Click="Assistant_Click">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+                        <Setter Property="ToolTip" Value="{loc:Text Shell.ToggleAssistant}"/>
+                        <Style.Triggers>
+                            <!-- 浮窗态：窗口已存在，点击只负责激活置顶，提示文字随之变化。 -->
+                            <DataTrigger Binding="{Binding AssistantIsFloating, ElementName=TitleBarRoot}" Value="True">
+                                <Setter Property="ToolTip" Value="{loc:Text Shell.ActivateAssistant}"/>
+                            </DataTrigger>
+                            <!-- 有待确认事项时图标转为强调色，提示文字同步说明。 -->
+                            <DataTrigger Binding="{Binding AssistantHasPending, ElementName=TitleBarRoot}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource TinyHarness.Accent}"/>
+                                <Setter Property="ToolTip" Value="{loc:Text Shell.AssistantPending}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <ui:AppIcon Kind="Bot" FontSize="16"/>
+            </Button>
+            <Button x:Name="SettingsButton" Style="{StaticResource CaptionButton}" FontSize="16" Visibility="{Binding ApplicationToolsVisibility, ElementName=TitleBarRoot}" ToolTip="{loc:Text Shell.Settings}" AutomationProperties.Name="{loc:Text Shell.Settings}" Click="Settings_Click"><ui:AppIcon Kind="Settings" FontSize="16"/></Button>
+            <Button Style="{StaticResource CaptionButton}" ToolTip="{loc:Text Shell.Minimize}" AutomationProperties.Name="{loc:Text Shell.Minimize}" Visibility="{Binding MinimizeButtonVisibility, ElementName=TitleBarRoot}" Click="Minimize_Click"><ui:AppIcon Kind="Subtract" FontSize="11"/></Button>
+            <Button ToolTip="{loc:Text Shell.MaximizeRestore}" AutomationProperties.Name="{loc:Text Shell.MaximizeRestore}" Visibility="{Binding MaximizeButtonVisibility, ElementName=TitleBarRoot}" Click="Maximize_Click">
+                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource CaptionButton}"><Style.Triggers><DataTrigger Binding="{Binding ResizeMode, RelativeSource={RelativeSource AncestorType=Window}}" Value="NoResize"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                <ui:AppIcon FontSize="11"><ui:AppIcon.Style><Style TargetType="ui:AppIcon"><Setter Property="Kind" Value="Square"/><Style.Triggers><DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized"><Setter Property="Kind" Value="SquareMultiple"/></DataTrigger></Style.Triggers></Style></ui:AppIcon.Style></ui:AppIcon>
+            </Button>
+            <Button Style="{StaticResource TinyHarness.CaptionCloseButton}" ToolTip="{loc:Text Shell.Close}" AutomationProperties.Name="{loc:Text Shell.CloseWindow}" Click="Close_Click"><ui:AppIcon Kind="Dismiss" FontSize="11"/></Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

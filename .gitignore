@@ -1,0 +1,49 @@
+# >>> Comet managed project state >>>
+!/.comet/
+/.comet/*
+!/.comet/config.yaml
+# <<< Comet managed project state <<<
+
+# .NET 构建和测试产物
+bin/
+obj/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+/artifacts/
+/outputs/
+
+# IDE 用户设置与本地凭据
+/.vs/
+*.user
+*.suo
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+
+# 本地参考资料、工作区和内部记录
+/doc/
+/.worktree/
+/.planning/
+/docs/comet/changes/extract-*-ai-harness/
+/docs/design/tiny-harness/implementation-plan.md
+/docs/design/tiny-harness/*-parity-plan.md
+
+# Comet 生成的本机接入文件
+/.*/skills/comet/
+/.amazonq/settings.local.json
+/.claude/settings.local.json
+/.codebuddy/settings.json
+/.codex/hooks.json
+/.devin/hooks.json
+/.gemini/settings.json
+/.github/hooks/comet-guard.json
+/.kiro/hooks/comet-hook-router.kiro.hook
+/.qoder/settings.json
+/.qwen/settings.json
+/.trae/hooks.json
+/.workbuddy/settings.json
+/.zcode/config.json

@@ -1,0 +1,15 @@
+{
+  "System.BackupFileRequired": "Select a backup file.",
+  "System.BackupFileMissing": "The backup file does not exist.",
+  "System.RestoreScheduled": "The backup is ready to import. Restart the app to complete the restore.",
+  "System.ImportFailed": "Import failed: {0}",
+  "System.BackupDriveRequired": "Select a removable storage device.",
+  "System.BackupCompleted": "Backup completed and saved to {0}",
+  "System.BackupFailed": "Backup failed: {0}",
+  "System.BackupDueNoDrive": "Backup is overdue, but no removable storage device was detected.",
+  "System.RemovableDrive": "Removable drive",
+  "System.ThemeReadFailed": "Appearance settings could not be loaded. The default theme has been restored.",
+  "System.OriginalPasswordInvalid": "The current password is incorrect.",
+  "System.NewPasswordRequired": "The new password cannot be empty.",
+  "System.ResetFailed": "Could not clear project data: {0}"
+}

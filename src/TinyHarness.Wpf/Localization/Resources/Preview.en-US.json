@@ -1,0 +1,16 @@
+{
+  "Preview.DownloadButton.Title": "Download Button Size Comparison",
+  "Preview.DownloadButton.Theme": "Preview theme",
+  "Preview.DownloadButton.Gray": "Screenshot gray",
+  "Preview.DownloadButton.Light": "Light",
+  "Preview.DownloadButton.Dark": "Dark",
+  "Preview.DownloadButton.Progress": "Progress",
+  "Preview.DownloadButton.Candidate": "Circle diameter",
+  "Preview.DownloadButton.Completed": "Download complete",
+  "Preview.DownloadButton.Downloading": "Downloading",
+  "Preview.DownloadButton.CandidateFormat": "{0}  /  {1} DIP",
+  "Preview.DownloadButton.OriginalFormat": "Original  /  {0} DIP",
+  "Preview.DownloadButton.NoSelection": "No selection",
+  "Preview.DownloadButton.SelectionFormat": "Selected: {0} DIP",
+  "Preview.DownloadButton.Notes": "## Isolated update sample\n\nDownload button size comparison."
+}

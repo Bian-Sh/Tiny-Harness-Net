@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/模块/">
+    <Project Path="src/TinyHarness.Core/TinyHarness.Core.csproj" />
+    <Project Path="src/TinyHarness.Configuration/TinyHarness.Configuration.csproj" />
+    <Project Path="src/TinyHarness.OpenAI/TinyHarness.OpenAI.csproj" />
+    <Project Path="src/TinyHarness.Wpf/TinyHarness.Wpf.csproj" />
+    <Project Path="src/TinyHarness.WeChat/TinyHarness.WeChat.csproj" />
+  </Folder>
+  <Folder Name="/样例/">
+    <Project Path="samples/TinyHarness.Demo/TinyHarness.Demo.csproj" />
+  </Folder>
+  <Folder Name="/验收/">
+    <Project Path="tests/TinyHarness.Core.Tests/TinyHarness.Core.Tests.csproj" />
+    <Project Path="tests/TinyHarness.Configuration.Tests/TinyHarness.Configuration.Tests.csproj" />
+    <Project Path="tests/TinyHarness.WeChat.Tests/TinyHarness.WeChat.Tests.csproj" />
+    <Project Path="tests/TinyHarness.Wpf.Tests/TinyHarness.Wpf.Tests.csproj" />
+    <Project Path="tests/TinyHarness.Demo.Tests/TinyHarness.Demo.Tests.csproj" />
+    <Project Path="tests/TinyHarness.Theme.Tests/TinyHarness.Theme.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,10 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Palette.xaml"/>
+        <ResourceDictionary Source="ConnectionControls.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+    <!-- 为未初始化主题服务的独立宿主提供运行时才生成的默认浅色画刷。 -->
+    <SolidColorBrush x:Key="TinyHarness.FloatingOutline" Color="#B8B8B8"/>
+    <SolidColorBrush x:Key="TinyHarness.Settings.ModelActionAccentBrush" Color="#2563EB"/>
+    <SolidColorBrush x:Key="TinyHarness.Settings.ModelActionDangerBrush" Color="#D93B31"/>
+</ResourceDictionary>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../TinyHarness.Core/TinyHarness.Core.csproj" />
+    <ProjectReference Include="../TinyHarness.Configuration/TinyHarness.Configuration.csproj" />
+    <PackageReference Include="Markdig" Version="1.5.1" />
+    <PackageReference Include="SkiaSharp" Version="3.119.2" />
+    <EmbeddedResource Include="Localization/Resources/*.json" WithCulture="false" LogicalName="TinyHarness.Wpf.Localization.Resources.%(Filename)%(Extension)" />
+    <None Update="Assets/Icons/Fluent.LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Pack="true" PackagePath="licenses/" />
+    <None Update="Assets/ThirdParty/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Pack="true" PackagePath="licenses/" />
+  </ItemGroup>
+</Project>

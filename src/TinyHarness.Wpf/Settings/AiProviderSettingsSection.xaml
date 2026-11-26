@@ -1,0 +1,125 @@
+<UserControl x:Class="TinyHarness.Wpf.Settings.AiProviderSettingsSection"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:TinyHarness.Wpf" xmlns:support="clr-namespace:TinyHarness.Wpf.Controls" xmlns:infra="clr-namespace:TinyHarness.Wpf.Infrastructure"
+             xmlns:loc="clr-namespace:TinyHarness.Wpf.Localization"
+             infra:ScrollWheelRouter.IsEnabled="True" PreviewKeyDown="ProviderSection_PreviewKeyDown" FontFamily="{DynamicResource TinyHarness.Settings.FontFamily}" Foreground="{DynamicResource TinyHarness.Settings.TextPrimaryBrush}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/TinyHarness.Wpf;component/Themes/SettingsControls.xaml"/></ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="VisibleIf"/>
+            <Style x:Key="ProviderDragHandleStyle" TargetType="Thumb">
+                <Setter Property="Width" Value="24"/><Setter Property="Height" Value="30"/><Setter Property="Focusable" Value="True"/><Setter Property="Cursor" Value="SizeAll"/>
+                <Setter Property="Foreground" Value="{DynamicResource TinyHarness.Settings.TextTertiaryBrush}"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
+                    <Border x:Name="HandleSurface" Background="Transparent" CornerRadius="4"><controls:AppIcon Kind="ReOrderDotsVertical" Width="16" Height="16"/></Border>
+                    <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="HandleSurface" Property="BorderBrush" Value="{DynamicResource TinyHarness.Settings.AccentBrush}"/><Setter TargetName="HandleSurface" Property="BorderThickness" Value="1"/></Trigger></ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
+            </Style>
+            <Style x:Key="ProviderAction" TargetType="Button">
+                <Setter Property="Width" Value="28"/><Setter Property="Height" Value="28"/><Setter Property="Padding" Value="0"/>
+                <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource TinyHarness.Settings.TextSecondaryBrush}"/>
+                <Setter Property="Opacity" Value="0"/><Setter Property="IsHitTestVisible" Value="False"/><Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                    <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="4" BorderThickness="1" BorderBrush="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource TinyHarness.Settings.SurfaceHoverBrush}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource TinyHarness.Settings.AccentBrush}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True"><Setter Property="Opacity" Value="1"/><Setter Property="IsHitTestVisible" Value="True"/></DataTrigger>
+                    <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=Border}}" Value="True"><Setter Property="Opacity" Value="1"/><Setter Property="IsHitTestVisible" Value="True"/></DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="ProviderEdit" TargetType="ToggleButton">
+                <Setter Property="Width" Value="28"/><Setter Property="Height" Value="28"/><Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{DynamicResource TinyHarness.Settings.TextSecondaryBrush}"/><Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Opacity" Value="0"/><Setter Property="IsHitTestVisible" Value="False"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Surface" CornerRadius="4" Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource TinyHarness.Settings.SurfaceHoverBrush}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource TinyHarness.Settings.AccentBrush}"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter Property="Foreground" Value="{DynamicResource TinyHarness.Settings.AccentBrush}"/><Setter TargetName="Surface" Property="Background" Value="{DynamicResource TinyHarness.Settings.SurfaceActiveBrush}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True"><Setter Property="Opacity" Value="1"/><Setter Property="IsHitTestVisible" Value="True"/></DataTrigger>
+                    <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=Border}}" Value="True"><Setter Property="Opacity" Value="1"/><Setter Property="IsHitTestVisible" Value="True"/></DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="ProviderTag" TargetType="Border">
+                <Setter Property="BorderBrush" Value="{DynamicResource TinyHarness.Settings.BorderLightBrush}"/><Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="3"/><Setter Property="Padding" Value="5,1"/><Setter Property="Margin" Value="8,0,0,0"/><Setter Property="VerticalAlignment" Value="Center"/>
+            </Style>
+            <Style x:Key="ProviderAddCell" TargetType="Button">
+                <Setter Property="Height" Value="44"/><Setter Property="Padding" Value="12,0"/><Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource TinyHarness.Settings.TextSecondaryBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource TinyHarness.Settings.BorderSubtleBrush}"/>
+                <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="AddSurface" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </Border>
+                        <Rectangle x:Name="AddOutline" Margin="0.5" RadiusX="6" RadiusY="6" Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1" StrokeDashArray="3,3" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="AddSurface" Property="Background" Value="{DynamicResource TinyHarness.Settings.SurfaceHoverBrush}"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="AddSurface" Property="Background" Value="{DynamicResource TinyHarness.Settings.SurfaceActiveBrush}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="AddOutline" Property="Stroke" Value="{DynamicResource TinyHarness.Settings.AccentBrush}"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <StackPanel>
+        <TextBlock Text="{loc:Text Settings.AI.Title}" Margin="0,16,0,10" MinHeight="28" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TinyHarness.Settings.TextSecondaryBrush}"/>
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
+            <TextBlock Text="{loc:Text Provider.MaxConcurrentSessions}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <TextBox x:Name="MaxConcurrentSessionsInput" Grid.Column="1" MaxLength="10" Style="{StaticResource TinyHarness.Settings.TextBox}" AutomationProperties.Name="{loc:Text Provider.MaxConcurrentSessions}" LostKeyboardFocus="ConcurrencyInput_LostKeyboardFocus" PreviewKeyDown="ConcurrencyInput_PreviewKeyDown"/>
+        </Grid>
+        <ItemsControl x:Name="ProviderList" ItemsSource="{Binding Rows, RelativeSource={RelativeSource AncestorType=UserControl}}">
+            <ItemsControl.ItemTemplate><DataTemplate>
+                <Border x:Name="ProviderCell" BorderThickness="1" CornerRadius="6" BorderBrush="{DynamicResource TinyHarness.Settings.BorderSubtleBrush}" Background="{DynamicResource TinyHarness.Settings.SettingsCardBrush}" Margin="0,0,0,8">
+                    <StackPanel>
+                        <Grid x:Name="ProviderHeader" Margin="12,8" MinHeight="32">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/><ColumnDefinition Width="118"/></Grid.ColumnDefinitions>
+                            <Thumb x:Name="ProviderDragHandle" Style="{StaticResource ProviderDragHandleStyle}" ToolTip="{loc:Text Provider.DragHint}" AutomationProperties.Name="{loc:Text Provider.DragName}" DragStarted="ProviderHandle_DragStarted" DragDelta="ProviderHandle_DragDelta" DragCompleted="ProviderHandle_DragCompleted" PreviewKeyDown="ProviderHandle_PreviewKeyDown"/>
+                            <Ellipse Grid.Column="1" Width="7" Height="7" Fill="{Binding StatusBrush}" ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                            <Grid Grid.Column="2" HorizontalAlignment="Left" Margin="0,0,8,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Border Style="{StaticResource ProviderTag}" Visibility="{Binding IsDefault, Converter={StaticResource VisibleIf}}"><TextBlock Text="{loc:Text Provider.Default}" FontSize="11"/></Border>
+                                    <Border Style="{StaticResource ProviderTag}" Visibility="{Binding IsIncomplete, Converter={StaticResource VisibleIf}}"><TextBlock Text="{loc:Text Provider.Incomplete}" FontSize="11"/></Border>
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right">
+                                <ToggleButton x:Name="EditProvider" Style="{StaticResource ProviderEdit}" IsChecked="{Binding IsExpanded, Mode=OneWay}" Checked="EditProvider_Toggled" Unchecked="EditProvider_Toggled" ToolTip="{loc:Text Provider.Edit}" AutomationProperties.Name="{loc:Text Provider.Edit}"><controls:AppIcon Kind="Edit" Width="15" Height="15"/></ToggleButton>
+                                <Button x:Name="DuplicateProvider" Style="{StaticResource ProviderAction}" Click="DuplicateProvider_Click" ToolTip="{loc:Text Provider.Copy}" AutomationProperties.Name="{loc:Text Provider.Copy}"><controls:AppIcon Kind="Copy" Width="15" Height="15"/></Button>
+                                <Button x:Name="DefaultProvider" Style="{StaticResource ProviderAction}" Click="DefaultProvider_Click" ToolTip="{loc:Text Provider.SetDefault}" AutomationProperties.Name="{loc:Text Provider.SetDefault}"><controls:AppIcon Kind="Home" Width="15" Height="15"/></Button>
+                                <support:CellHoverDeleteButton x:Name="DeleteProvider" Width="28" RevealHost="{Binding ElementName=ProviderCell}" Click="DeleteProvider_Click" ToolTip="{loc:Text Provider.Delete}" AutomationProperties.Name="{loc:Text Provider.Delete}"/>
+                            </StackPanel>
+                        </Grid>
+                        <ScrollViewer x:Name="ProviderDetailsScroll" Visibility="{Binding IsExpanded, Converter={StaticResource VisibleIf}}" MaxHeight="{Binding DetailMaxHeight, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+                            <StackPanel>
+                                <Grid Margin="14,10,14,0"><Grid.ColumnDefinitions><ColumnDefinition Width="82"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{loc:Text Provider.Name}" FontWeight="Medium" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="ProviderNameInput" Grid.Column="1" Text="{Binding DraftName, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" Style="{StaticResource TinyHarness.Settings.TextBox}" controls:PlaceholderTextBox.PlaceholderText="{loc:Text Provider.NamePlaceholder}" TextChanged="NameInput_TextChanged" LostKeyboardFocus="NameInput_LostKeyboardFocus" PreviewKeyDown="NameInput_PreviewKeyDown" AutomationProperties.Name="{loc:Text Provider.NameInput}"/>
+                                </Grid>
+                                <ContentControl Content="{Binding Editor}" HorizontalContentAlignment="Stretch"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
+            </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button x:Name="AddProvider" Style="{StaticResource ProviderAddCell}" Click="AddProvider_Click" ToolTip="{loc:Text Provider.Add}" AutomationProperties.Name="{loc:Text Provider.Add}">
+            <StackPanel Orientation="Horizontal"><controls:AppIcon Kind="Add" Width="16" Height="16" Margin="0,0,6,0"/><TextBlock Text="{loc:Text Provider.Add}" FontSize="13" VerticalAlignment="Center"/></StackPanel>
+        </Button>
+        <TextBlock x:Name="Feedback" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,4,0,0" Foreground="{DynamicResource TinyHarness.Danger}" AutomationProperties.LiveSetting="Polite"/>
+    </StackPanel>
+</UserControl>

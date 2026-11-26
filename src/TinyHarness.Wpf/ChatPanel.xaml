@@ -1,0 +1,509 @@
+<UserControl x:Class="TinyHarness.Wpf.ChatPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:TinyHarness.Wpf"
+             xmlns:loc="clr-namespace:TinyHarness.Wpf.Localization"
+             xmlns:controls="clr-namespace:TinyHarness.Wpf"
+             xmlns:common="clr-namespace:TinyHarness.Wpf.Controls"
+             xmlns:services="clr-namespace:TinyHarness.Wpf.Theming"
+             xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+             FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13" Foreground="{DynamicResource TinyHarness.Text}"
+             AllowDrop="True" DragOver="Panel_DragOver" Drop="Panel_Drop" PreviewKeyDown="Preview_KeyDown">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="ChatControlStyles.xaml"/></ResourceDictionary.MergedDictionaries>
+      <BooleanToVisibilityConverter x:Key="BoolVis"/>
+      <local:InverseBoolToVisibilityConverter x:Key="InverseBoolVis"/>
+      <local:NullToVisibilityConverter x:Key="NullVis"/>
+      <local:ProcessLabelConverter x:Key="ProcessLabel"/>
+      <local:ConversationRuntimeIconConverter x:Key="ConversationRuntimeIcon"/>
+      <local:ConversationRuntimeTextConverter x:Key="ConversationRuntimeText"/>
+
+      <Style x:Key="ConversationAttachmentPreviewStyle" TargetType="Button" BasedOn="{StaticResource QuietButton}">
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+        <Setter Property="Background" Value="{DynamicResource TinyHarness.Hover}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+          <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+          </Border>
+          <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+      </Style>
+      <!-- 仅增强字形边缘，标题区与输入区不增加背景承载。 -->
+      <Style x:Key="ChatLegibleText" TargetType="TextBlock">
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Effect"><Setter.Value><DropShadowEffect Color="{DynamicResource TinyHarness.ChatTextOutlineColor}" BlurRadius="1.2" ShadowDepth="0" Opacity="0.85"/></Setter.Value></Setter>
+      </Style>
+      <!-- 只读可选中文字：外观同 TextBlock，允许拖选与 Ctrl+C 复制 -->
+      <Style x:Key="ChatSelectableText" TargetType="TextBox">
+        <Setter Property="IsReadOnly" Value="True"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="Cursor" Value="IBeam"/>
+      </Style>
+      <!-- 执行过程、思考与工具共用的紧凑折叠模板。 -->
+      <Style TargetType="Expander">
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Expander"><StackPanel>
+          <ToggleButton PreviewMouseDown="ProcessHeader_PreviewMouseDown" PreviewKeyDown="ProcessHeader_PreviewKeyDown" x:Name="HeaderSite" IsChecked="{Binding IsExpanded,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}" Content="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" Padding="0" Cursor="Hand">
+            <ToggleButton.Template>
+              <ControlTemplate TargetType="ToggleButton">
+                <Grid Background="Transparent">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <controls:AppIcon x:Name="Arrow" Kind="ChevronRight" FontSize="8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  <ContentPresenter Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsChecked" Value="True"><Setter TargetName="Arrow" Property="Kind" Value="ChevronDown"/></Trigger>
+                  <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource TinyHarness.Muted}"/></Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </ToggleButton.Template>
+          </ToggleButton>
+          <ContentPresenter x:Name="ProcessBody" ContentSource="Content" Visibility="Collapsed"/>
+        </StackPanel><ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="ProcessBody" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+      </Style>
+
+      <!-- bare 模型选择器：透明常态，hover/展开浅底 -->
+      <Style x:Key="PickerToggle" TargetType="ToggleButton">
+        <Setter Property="Foreground" Value="{DynamicResource TinyHarness.Muted}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="Padding" Value="8,4"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ToggleButton">
+              <Border x:Name="Surface" Background="Transparent" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="False"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource TinyHarness.Hover}"/><Setter Property="Foreground" Value="{DynamicResource TinyHarness.Muted}"/></Trigger>
+                <Trigger Property="IsChecked" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource TinyHarness.Selected}"/><Setter Property="Foreground" Value="{DynamicResource TinyHarness.Muted}"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <!-- 模型弹层的正文和资源由共享控件维护。 -->
+      <!-- 发送键：28×28 正圆 Accent 实心（向上箭头 / 停止方块） -->
+      <Style x:Key="ComposerSendButton" TargetType="Button">
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="28"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Circle" Background="{DynamicResource TinyHarness.Accent}" CornerRadius="14">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Circle" Property="Background" Value="{DynamicResource TinyHarness.AccentHover}"/></Trigger>
+                <Trigger Property="IsPressed" Value="True"><Setter TargetName="Circle" Property="Opacity" Value="0.78"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/><Setter Property="Cursor" Value="No"/><Setter Property="ForceCursor" Value="True"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <DataTemplate x:Key="UserMessageMedia">
+        <StackPanel>
+          <ItemsControl x:Name="ConversationAttachmentCards" ItemsSource="{Binding ConversationAttachments}" Visibility="{Binding HasConversationAttachments,Converter={StaticResource BoolVis}}" HorizontalAlignment="Right" Margin="0,0,0,7">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel HorizontalAlignment="Right"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate>
+              <Grid x:Name="ConversationAttachmentTile" Width="90" Height="88" Margin="5,6,6,3" ClipToBounds="False">
+              <Button x:Name="ConversationAttachmentPreview" Style="{StaticResource ConversationAttachmentPreviewStyle}" Click="MessageAttachment_Click" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{loc:Text Assistant.AttachmentPreviewHint}">
+                <Grid ClipToBounds="True">
+                  <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                  <controls:AppIcon Kind="Document" Width="24" Height="24" Foreground="{DynamicResource TinyHarness.Muted}"/>
+                  <StackPanel Grid.Row="1" Margin="4,3,4,4"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="10" Foreground="{DynamicResource TinyHarness.Text}"/><TextBlock Text="{Binding AttachmentType}" TextTrimming="CharacterEllipsis" FontSize="10" Foreground="{DynamicResource TinyHarness.Muted}"/></StackPanel>
+                </Grid>
+              </Button>
+              </Grid>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ItemsControl x:Name="UserMessageImages" ItemsSource="{Binding StandaloneImages}" Visibility="{Binding HasStandaloneImages,Converter={StaticResource BoolVis}}" HorizontalAlignment="Right" Margin="0,0,0,7">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel HorizontalAlignment="Right"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate>
+              <Button Width="90" Height="88" Margin="5,3,0,3" Padding="3" Background="{DynamicResource TinyHarness.Hover}" Click="MessageAttachment_Click" AutomationProperties.Name="{loc:Text Assistant.PreviewSentImage}">
+                <Button.Style>
+                  <Style TargetType="Button" BasedOn="{StaticResource QuietButton}">
+                    <Setter Property="ToolTip" Value="{Binding Name}"/>
+                    <Setter Property="AutomationProperties.HelpText" Value="{loc:Text Assistant.PreviewSentImageHint}"/>
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsAvailable}" Value="False">
+                        <Setter Property="ToolTip" Value="{loc:Text Assistant.ImageUnavailable}"/>
+                        <Setter Property="AutomationProperties.HelpText" Value="{loc:Text Assistant.ImageUnavailable}"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Button.Style>
+                <Grid>
+                  <Image Source="{Binding Thumbnail}" Stretch="Uniform"/>
+                  <TextBlock Text="{loc:Text Assistant.ImageUnavailable}" FontSize="11" Foreground="{DynamicResource TinyHarness.Muted}" TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Center"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsAvailable}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                </Grid>
+              </Button>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </DataTemplate>
+
+      <!-- 分段模板：正文 Markdown / 思考折叠 / 工具折叠 -->
+      <DataTemplate DataType="{x:Type local:ChatSegment}">
+        <StackPanel>
+          <local:ChatMarkdownView Markdown="{Binding DisplayText}" IsStreaming="{Binding IsRunning}" Visibility="{Binding IsText,Converter={StaticResource BoolVis}}"/>
+          <Expander Expanded="Process_ExpansionChanged" Collapsed="Process_ExpansionChanged" IsExpanded="{Binding IsExpanded,Mode=TwoWay}" Visibility="{Binding IsThinking,Converter={StaticResource BoolVis}}" Foreground="{DynamicResource TinyHarness.TextTertiary}" Margin="0,3,0,5" BorderThickness="0" Background="Transparent">
+            <Expander.Header><DockPanel LastChildFill="True"><TextBlock DockPanel.Dock="Left" FontSize="12" VerticalAlignment="Center"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{loc:Text Assistant.Thinking}"/><Style.Triggers><DataTrigger Binding="{Binding Status}" Value="Completed"><Setter Property="Text" Value="{loc:Text Assistant.Thought}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock><local:ChatThinkingPreviewText Segment="{Binding}" Margin="12,0,0,0"/></DockPanel></Expander.Header>
+            <Border BorderBrush="{DynamicResource TinyHarness.BorderSubtle}" BorderThickness="1,0,0,0" Margin="8,5,0,2" Padding="10,0,0,0"><local:ChatThinkingVirtualizedView Segment="{Binding}" MaxHeight="200" AutomationProperties.Name="{loc:Text Assistant.ThinkingContent}"/></Border>
+          </Expander>
+          <Expander Expanded="Process_ExpansionChanged" Collapsed="Process_ExpansionChanged" IsExpanded="{Binding IsExpanded,Mode=TwoWay}" Visibility="{Binding IsTool,Converter={StaticResource BoolVis}}" Foreground="{DynamicResource TinyHarness.TextTertiary}" Margin="0,2,0,3" BorderThickness="0" Background="Transparent">
+            <Expander.Header><WrapPanel>
+              <!-- 微调工具名称的字形中心，保持原来的行高和折行。 -->
+              <TextBlock TextWrapping="Wrap" FontSize="12">
+                <TextBlock.RenderTransform><TranslateTransform Y="-1.5"/></TextBlock.RenderTransform>
+                <TextBlock.Text><MultiBinding Converter="{StaticResource ProcessLabel}"><Binding Path="ToolName"/><Binding Path="CultureName" Source="{x:Static loc:UiText.Current}"/></MultiBinding></TextBlock.Text>
+              </TextBlock>
+              <TextBlock FontSize="11" Margin="8,0,0,0" Opacity="0.8"><TextBlock.Text><MultiBinding Converter="{StaticResource ProcessLabel}"><Binding Path="Status"/><Binding Path="CultureName" Source="{x:Static loc:UiText.Current}"/></MultiBinding></TextBlock.Text></TextBlock>
+            </WrapPanel></Expander.Header>
+            <Border BorderBrush="{DynamicResource TinyHarness.BorderSubtle}" BorderThickness="1,0,0,0" Margin="8,5,0,4" Padding="10,0,0,2"><StackPanel>
+              <!-- ask_user：不展示参数与调用细节，原位替换为具体问题与回答（复刻 DiskPilot-X） -->
+              <ItemsControl ItemsSource="{Binding AskAnswers}">
+                <ItemsControl.Style><Style TargetType="ItemsControl"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasAskTranscript}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></ItemsControl.Style>
+                <ItemsControl.ItemTemplate><DataTemplate><StackPanel Margin="0,0,0,7">
+                  <TextBox Style="{StaticResource ChatSelectableText}" Text="{Binding Label,Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TinyHarness.TextTertiary}"/>
+                  <TextBox Style="{StaticResource ChatSelectableText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TinyHarness.Text}" Margin="0,2,0,0">
+                    <TextBox.Text><MultiBinding Mode="OneWay" Converter="{StaticResource ProcessLabel}"><Binding/><Binding Path="CultureName" Source="{x:Static loc:UiText.Current}"/></MultiBinding></TextBox.Text>
+                  </TextBox>
+                </StackPanel></DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock FontSize="12" Foreground="{DynamicResource TinyHarness.Muted}"><TextBlock.Text><MultiBinding Converter="{StaticResource ProcessLabel}"><Binding Path="Status"/><Binding Path="CultureName" Source="{x:Static loc:UiText.Current}"/></MultiBinding></TextBlock.Text><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding IsAskUser}" Value="True"/><Condition Binding="{Binding HasAskTranscript}" Value="False"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+              <StackPanel><StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Visible"/><Style.Triggers><DataTrigger Binding="{Binding IsAskUser}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                <TextBox Style="{StaticResource ChatSelectableText}" Text="{Binding ToolName,Mode=OneWay}" FontFamily="Consolas" FontSize="10" Margin="0,0,0,5"/>
+                <TextBox Style="{StaticResource ChatSelectableText}" Text="{Binding DisplayDetail,Mode=OneWay}" Visibility="{Binding HasDetail,Converter={StaticResource BoolVis}}" FontSize="11" Margin="0,0,0,6" Foreground="{DynamicResource TinyHarness.Muted}"/>
+                <TextBlock FontSize="12" Foreground="{DynamicResource TinyHarness.Muted}"><TextBlock.Text><MultiBinding Converter="{StaticResource ProcessLabel}"><Binding Path="Status"/><Binding Path="CultureName" Source="{x:Static loc:UiText.Current}"/></MultiBinding></TextBlock.Text></TextBlock>
+              </StackPanel>
+              <ContentPresenter Content="{Binding CustomCard}" Visibility="{Binding CustomCard,Converter={StaticResource NullVis}}"/>
+            </StackPanel></Border>
+          </Expander>
+        </StackPanel>
+      </DataTemplate>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <Border Background="{DynamicResource TinyHarness.Surface}" BorderBrush="{DynamicResource TinyHarness.Border}" BorderThickness="0.5" CornerRadius="10">
+    <Grid x:Name="ChatLayout" DataContext="{Binding RelativeSource={RelativeSource AncestorType=local:ChatPanel}}">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <!-- ── 头部：标题 + 分裂按钮 + 浮窗 ── -->
+      <Border x:Name="ConversationHeader" BorderBrush="{DynamicResource TinyHarness.BorderSubtle}" BorderThickness="0,0,0,1" SnapsToDevicePixels="True"><Grid Margin="16,11,10,10">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,8,0"><TextBlock Text="Copilot" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TinyHarness.Text}"/>
+          <controls:InlineTitlePanel Margin="0,3,0,0">
+            <TextBlock x:Name="ConversationTitleText" Style="{StaticResource ChatLegibleText}" Foreground="{DynamicResource TinyHarness.Text}" FontSize="10" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTipService.InitialShowDelay="300" AutomationProperties.Name="{Binding Text,RelativeSource={RelativeSource Self}}"><TextBlock.ToolTip><ToolTip MaxWidth="480"><TextBlock Text="{Binding PlacementTarget.Text,RelativeSource={RelativeSource AncestorType=ToolTip}}" TextWrapping="Wrap"/></ToolTip></TextBlock.ToolTip></TextBlock>
+            <Border x:Name="WechatTitleText" Margin="5,0,0,0" VerticalAlignment="Center" Background="Transparent" Visibility="Collapsed" ToolTip="{loc:Text Assistant.WechatReadOnly}" AutomationProperties.Name="{loc:Text Assistant.WechatReadOnly}">
+              <controls:AppIcon x:Name="WechatTitleIcon" Kind="Wechat" Width="12" Height="12" Foreground="{DynamicResource TinyHarness.Muted}"/>
+            </Border>
+          </controls:InlineTitlePanel>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <!-- 分裂按钮外壳：SurfaceAlt 底色与面板区分（默认纯透明会融入面板）；浮窗 caption 区内可交互 -->
+          <Border CornerRadius="8" Background="{DynamicResource TinyHarness.SurfaceAlt}" Margin="0,0,4,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <Grid x:Name="ConversationButton" Width="40" Height="26">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="12"/></Grid.ColumnDefinitions>
+              <!-- 禁用按钮不接收鼠标输入，由同尺寸的可用外层维持禁止光标。 -->
+              <Border x:Name="NewConversationCursorHost" Width="28" Height="26" Background="Transparent" ToolTip="{Binding ToolTip,ElementName=NewConversationButton}" ToolTipService.InitialShowDelay="300">
+                <Border.Style><Style TargetType="Border"><Setter Property="Cursor" Value="Hand"/><Style.Triggers><DataTrigger Binding="{Binding IsEnabled,ElementName=NewConversationButton}" Value="False"><Setter Property="Cursor" Value="No"/><Setter Property="ForceCursor" Value="True"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                <Button x:Name="NewConversationButton" Width="28" Height="26" Foreground="{DynamicResource TinyHarness.Text}" Padding="0" Click="NewConversation_Click" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{loc:Text Assistant.NewConversation}" AutomationProperties.HelpText="{loc:Text Assistant.NewConversation}">
+                <Button.Resources><CornerRadius x:Key="QuietButtonCornerRadius">8,0,0,8</CornerRadius></Button.Resources>
+                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource QuietButton}"><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Cursor" Value="No"/><Setter Property="ForceCursor" Value="True"/></Trigger></Style.Triggers></Style></Button.Style>
+                <Button.ToolTip><ToolTip MaxWidth="320"><TextBlock Text="{loc:Text Assistant.NewConversation}" TextWrapping="Wrap"/></ToolTip></Button.ToolTip>
+                <controls:AppIcon Kind="Add" Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Button>
+              </Border>
+              <Border x:Name="ConversationDivider" Grid.Column="1" Panel.ZIndex="1" Width="1" Margin="0,2" HorizontalAlignment="Left" VerticalAlignment="Stretch" Background="{DynamicResource TinyHarness.Border}" Opacity="0.55" SnapsToDevicePixels="True" IsHitTestVisible="False"/>
+              <Button x:Name="HistoryToggleButton" Grid.Column="1" Foreground="{DynamicResource TinyHarness.Text}" Padding="0" Style="{StaticResource QuietButton}" Click="HistoryToggle_Click" ToolTip="{loc:Text Assistant.ConversationHistory}" AutomationProperties.Name="{loc:Text Assistant.ConversationHistory}">
+                <Button.Resources><CornerRadius x:Key="QuietButtonCornerRadius">0,8,8,0</CornerRadius></Button.Resources>
+                <controls:AppIcon Kind="ChevronDown" Style="{DynamicResource TinyHarness.DropdownArrow}"/>
+              </Button>
+            </Grid>
+          </Border>
+          <!-- 浮窗按钮：toggle 语义——dock 时外扩箭头（进浮窗），浮窗内内收箭头（退出浮窗）；tooltip 随状态切换 -->
+          <Button x:Name="FloatButton" Click="Float_Click" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <Button.Style>
+              <Style BasedOn="{StaticResource QuietButton}" TargetType="Button">
+                <Setter Property="ToolTip" Value="{loc:Text Assistant.OpenFloating}"/>
+                <Setter Property="AutomationProperties.Name" Value="{loc:Text Assistant.OpenFloating}"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsFloating}" Value="True">
+                    <Setter Property="ToolTip" Value="{loc:Text Assistant.CloseFloating}"/>
+                    <Setter Property="AutomationProperties.Name" Value="{loc:Text Assistant.CloseFloating}"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Button.Style>
+            <Path Width="14" Height="14" Stretch="Uniform" Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+              <Path.Style>
+                <Style TargetType="Path">
+                  <!-- 外扩（按用户截图修订）：方框右上双断口；箭头（斜线+头部角）沿左下→右上对角线，角整体偏出方框外 1 单位 -->
+                  <Setter Property="Data" Value="M 6,2.5 L 2.5,2.5 L 2.5,13 L 13,13 L 13,8 M 10.5,1.5 L 14,1.5 L 14,5 M 8,7.5 L 14,1.5"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsFloating}" Value="True">
+                      <!-- 内收：与进入图标镜像；斜线反向（右上角→中心），箭头尖为 L 形折角移到中心端、朝左下张开；整支箭头沿指向中心方向内移 2 单位，避免尾巴堵住右上缺口 -->
+                      <Setter Property="Data" Value="M 6,2.5 L 2.5,2.5 L 2.5,13 L 13,13 L 13,8 M 12.6,2.9 L 6.6,8.9 M 10.1,8.9 L 6.6,8.9 L 6.6,5.4"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Path.Style>
+            </Path>
+          </Button>
+          <Popup x:Name="HistoryPopup" services:PopupMaterialSupport.Enabled="True" PlacementTarget="{Binding ElementName=ConversationButton}" Placement="Bottom" VerticalOffset="6" AllowsTransparency="False" StaysOpen="False" Opened="History_Opened" Closed="History_Closed" PreviewKeyDown="History_KeyDown">
+            <Border services:PopupMaterialSupport.ReadingSurface="True" Width="320" MaxHeight="390" Padding="8" Background="{DynamicResource TinyHarness.PopupSurface}">
+              <Grid KeyboardNavigation.TabNavigation="Cycle">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Grid Margin="8,5,8,10"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{loc:Text Assistant.ConversationHistory}" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TinyHarness.Text}"/><TextBlock x:Name="HistoryCopyFeedback" Grid.Column="1" Margin="8,0,0,0" Text="{loc:Text Assistant.DebugPathCopied}" TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Center" FontSize="10" Foreground="{DynamicResource TinyHarness.TextTertiary}" Visibility="Collapsed"/></Grid>
+                <TextBlock x:Name="HistoryEmpty" Grid.Row="1" Text="{loc:Text Assistant.NoConversationHistory}" FontSize="12" Foreground="{DynamicResource TinyHarness.TextTertiary}" Margin="8,12,8,18" Visibility="Collapsed"/>
+                <ScrollViewer Grid.Row="1" MaxHeight="330" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                  <ItemsControl x:Name="HistoryItemsControl"><ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="AutomationProperties.Name" Value="{Binding DisplayTitle}"/></Style></ItemsControl.ItemContainerStyle><ItemsControl.ItemTemplate><DataTemplate>
+                    <Grid x:Name="HistoryRow" Background="Transparent" Margin="0,1">
+                      <Button x:Name="HistoryLoadButton" Click="HistoryLoad_Click" Tag="{Binding Id}" HorizontalContentAlignment="Stretch" Padding="8,8,70,8" ToolTip="{Binding DisplayTitle}" AutomationProperties.Name="{Binding DisplayTitle}">
+                        <AutomationProperties.ItemStatus><MultiBinding Converter="{StaticResource ConversationRuntimeText}"><Binding Path="RuntimeState"/><Binding Path="CultureName" Source="{x:Static loc:UiText.Current}"/></MultiBinding></AutomationProperties.ItemStatus>
+                        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource QuietButton}"><Style.Triggers><DataTrigger Binding="{Binding IsCurrent}" Value="True"><Setter Property="Background" Value="{DynamicResource TinyHarness.Hover}"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                        <StackPanel>
+                          <controls:InlineTitlePanel>
+                            <TextBlock Text="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource TinyHarness.Text}" VerticalAlignment="Center"/>
+                            <Border x:Name="WechatHistoryCell" Margin="5,0,0,0" VerticalAlignment="Center" Background="Transparent" Visibility="{Binding HasWechatSource,Converter={StaticResource BoolVis}}" ToolTip="{loc:Text Assistant.WechatReadOnly}" AutomationProperties.Name="{loc:Text Assistant.WechatReadOnly}">
+                              <controls:AppIcon Kind="Wechat" Width="12" Height="12" Foreground="{DynamicResource TinyHarness.Muted}"/>
+                            </Border>
+                          <Border x:Name="RuntimeStatusCell" Width="18" Height="18" VerticalAlignment="Center" Background="Transparent" Margin="4,0,0,0">
+                            <Border.ToolTip><MultiBinding Converter="{StaticResource ConversationRuntimeText}"><Binding Path="RuntimeState"/><Binding Path="CultureName" Source="{x:Static loc:UiText.Current}"/></MultiBinding></Border.ToolTip>
+                            <controls:AppIcon x:Name="RuntimeStatusIcon" Width="14" Height="14" Kind="{Binding RuntimeState,Converter={StaticResource ConversationRuntimeIcon}}" local:ConversationRuntimeMotion.State="{Binding RuntimeState}" local:ConversationRuntimeMotion.AllowAnimation="{DynamicResource {x:Static SystemParameters.ClientAreaAnimationKey}}">
+                              <controls:AppIcon.Style><Style TargetType="controls:AppIcon"><Setter Property="Foreground" Value="{DynamicResource TinyHarness.Muted}"/><Style.Triggers><DataTrigger Binding="{Binding RuntimeState}" Value="AwaitingUser"><Setter Property="Foreground" Value="{DynamicResource TinyHarness.Warning}"/></DataTrigger></Style.Triggers></Style></controls:AppIcon.Style>
+                            </controls:AppIcon>
+                          </Border>
+                          </controls:InlineTitlePanel>
+                          <TextBlock Text="{Binding DisplayUpdatedAtText}" ToolTip="{Binding DisplayUpdatedAtText}" FontSize="10" Foreground="{DynamicResource TinyHarness.TextTertiary}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                      </Button>
+                      <Button x:Name="CopyHistoryPathButton" HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="28" Margin="0,0,36,0" Padding="0" Click="CopyHistoryPath_Click" AutomationProperties.Name="{loc:Text Assistant.CopyDebugPath}" Foreground="{DynamicResource TinyHarness.Text}">
+                        <Button.ToolTip><ToolTip MaxWidth="320"><TextBlock Text="{loc:Text Assistant.CopyDebugPathHint}" TextWrapping="Wrap"/></ToolTip></Button.ToolTip>
+                        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource QuietButton}"><Setter Property="Visibility" Value="Hidden"/><Style.Triggers><DataTrigger Binding="{Binding IsMouseOver,ElementName=HistoryRow}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding IsKeyboardFocusWithin,ElementName=HistoryRow}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding CanCopyPath}" Value="False"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                        <controls:AppIcon Kind="Copy" FontSize="13"/>
+                      </Button>
+                      <common:CellHoverDeleteButton x:Name="DeleteHistoryButton" RevealHost="{Binding ElementName=HistoryRow}" HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="28" Margin="0,0,6,0" Click="DeleteHistory_Click" IsEnabled="{Binding CanDelete}" ToolTip="{loc:Text Assistant.DeleteConversation}" AutomationProperties.Name="{loc:Text Assistant.DeleteConversation}"/>
+                    </Grid>
+                  </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                </ScrollViewer>
+              </Grid>
+            </Border>
+          </Popup>
+        </StackPanel>
+      </Grid></Border>
+      <!-- ── 未配置模型横幅（DiskPilot ApiKey 横幅对应物）── -->
+      <Border x:Name="ModelSetupHint" Grid.Row="1" Padding="12,6" Background="{DynamicResource TinyHarness.ChatSoftSurface}" Visibility="Collapsed"><DockPanel><Button x:Name="ModelSetupAction" DockPanel.Dock="Right" Click="Settings_Click" Content="{loc:Text Assistant.OpenModelSettings}" Style="{StaticResource QuietButton}" Foreground="{DynamicResource TinyHarness.ChatSoftText}" Visibility="Collapsed"/><TextBlock Text="{loc:Text Assistant.ModelSetupHint}" Foreground="{DynamicResource TinyHarness.ChatSoftMuted}" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel></Border>
+      <!-- ── 消息区 ── -->
+      <Grid x:Name="ChatContentLayer" Grid.Row="2">
+        <ScrollViewer x:Name="MessagesScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" ScrollChanged="Messages_ScrollChanged" PreviewMouseDown="Messages_PreviewMouseDown" PreviewMouseWheel="Messages_PreviewMouseWheel" Padding="14,4,14,10">
+          <ItemsControl x:Name="MessagesItemsControl" HorizontalContentAlignment="Stretch"><ItemsControl.ItemTemplate><DataTemplate>
+            <StackPanel x:Name="MessageRoot" Background="Transparent" Margin="0,5,0,10">
+              <!-- 用户图片归属该条已发送消息；预览复用会话遮罩，不再回填输入附件。 -->
+              <StackPanel x:Name="UserMessageContent" HorizontalAlignment="Right" Margin="20,0,0,0">
+                <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsUser}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource UserMessageMedia}"/>
+                <Border x:Name="UserTextBubble" Padding="12,9" CornerRadius="10" Background="{DynamicResource TinyHarness.Hover}" HorizontalAlignment="Right" Visibility="{Binding HasText,Converter={StaticResource BoolVis}}"><local:ChatRichTextView Text="{Binding DisplayText}" FontSize="13" Foreground="{DynamicResource TinyHarness.Text}"/></Border>
+              </StackPanel>
+              <!-- 助手：执行过程、最终内容和悬停操作。 -->
+              <StackPanel Visibility="{Binding IsUser,Converter={StaticResource InverseBoolVis}}">
+                <Expander x:Name="MessageProcess" IsExpanded="{Binding IsProcessExpanded,Mode=TwoWay}" Visibility="{Binding HasProcess,Converter={StaticResource BoolVis}}" Expanded="Process_ExpansionChanged" Collapsed="Process_ExpansionChanged" Margin="0,2,0,8" Foreground="{DynamicResource TinyHarness.TextTertiary}" AutomationProperties.Name="{loc:Text Assistant.Process}">
+                  <Expander.Header><StackPanel Orientation="Horizontal"><TextBlock FontSize="12"><TextBlock.Text><MultiBinding Converter="{StaticResource ProcessLabel}" ConverterParameter="process"><Binding Path="ProcessStatus"/><Binding Path="CultureName" Source="{x:Static loc:UiText.Current}"/></MultiBinding></TextBlock.Text></TextBlock><TextBlock Text="{Binding DurationText}" Visibility="{Binding HasDuration,Converter={StaticResource BoolVis}}" FontSize="11" Margin="7,0,0,0" VerticalAlignment="Center"/></StackPanel></Expander.Header>
+                  <ItemsControl ItemsSource="{Binding ProcessEntries}" Margin="10,5,0,0"/>
+                </Expander>
+                <local:ChatMarkdownView x:Name="AssistantFinalContent" Markdown="{Binding FinalMarkdown}" IsStreaming="{Binding IsStreaming}"/>
+                <StackPanel x:Name="MessageActivity" Margin="0,7,0,1" Visibility="{Binding ShowModelActivity,Converter={StaticResource BoolVis}}" AutomationProperties.Name="{loc:Text Assistant.ReplyActivity}" AutomationProperties.LiveSetting="Polite">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontSize="11" Foreground="{DynamicResource TinyHarness.Muted}" VerticalAlignment="Center"><TextBlock.Text><MultiBinding Converter="{StaticResource ProcessLabel}" ConverterParameter="activity"><Binding Path="ActivityKey"/><Binding Path="CultureName" Source="{x:Static loc:UiText.Current}"/></MultiBinding></TextBlock.Text></TextBlock>
+                    <TextBlock Text="{Binding ActivityDurationText}" FontSize="11" Foreground="{DynamicResource TinyHarness.TextTertiary}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <ProgressBar Width="22" Height="3" IsIndeterminate="True" HorizontalAlignment="Left" Margin="0,2,0,0" Visibility="{Binding ShowActivityAnimation,Converter={StaticResource BoolVis}}" Foreground="{DynamicResource TinyHarness.Accent}" Background="{DynamicResource TinyHarness.Hover}"/>
+                </StackPanel>
+              </StackPanel>
+              <ContentPresenter Content="{Binding CustomCard}" Visibility="{Binding CustomCard,Converter={StaticResource NullVis}}"/>
+                <StackPanel x:Name="MessageMetadata" Margin="0,3,0,0"><StackPanel.Style><Style TargetType="StackPanel"><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="Opacity" Value="0"/><Setter Property="IsHitTestVisible" Value="False"/><Style.Triggers><DataTrigger Binding="{Binding Role}" Value="user"><Setter Property="HorizontalAlignment" Value="Right"/></DataTrigger><DataTrigger Binding="{Binding IsKeyboardFocusWithin,ElementName=MessageRoot}" Value="True"><Setter Property="Opacity" Value="1"/><Setter Property="IsHitTestVisible" Value="True"/></DataTrigger><DataTrigger Binding="{Binding IsMouseOver,ElementName=MessageRoot}" Value="True"><Setter Property="Opacity" Value="1"/><Setter Property="IsHitTestVisible" Value="True"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="{Binding HorizontalAlignment,ElementName=MessageMetadata}">
+                    <TextBlock Text="{Binding DisplayTime}" ToolTip="{Binding FullTime}" FontSize="10" Foreground="{DynamicResource TinyHarness.TextTertiary}" VerticalAlignment="Center"/>
+                    <Button Visibility="{Binding CanCopy,Converter={StaticResource BoolVis}}" Click="Copy_Click" Style="{StaticResource QuietButton}" ToolTip="{loc:Text Assistant.CopyMessage}" AutomationProperties.Name="{loc:Text Assistant.CopyMessage}" Width="28" Height="26" Margin="4,0,0,0" Padding="6">
+                      <controls:AppIcon Kind="Copy" Width="13" Height="14"/>
+                    </Button>
+                  </StackPanel>
+                </StackPanel>
+            </StackPanel>
+          </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        </ScrollViewer>
+        <!-- 空状态 -->
+        <ScrollViewer x:Name="EmptyState" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="18,20" VerticalAlignment="Stretch" Visibility="Collapsed">
+          <StackPanel VerticalAlignment="Center">
+            <StackPanel.Resources>
+              <CornerRadius x:Key="QuietButtonCornerRadius">10</CornerRadius>
+              <Style x:Key="EmptyStatePromptButton" TargetType="Button" BasedOn="{StaticResource QuietButton}">
+                <Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter>
+                <Setter Property="Padding" Value="10,2"/>
+                <Setter Property="Margin" Value="0,4"/>
+                <Setter Property="HorizontalAlignment" Value="Left"/>
+                <Setter Property="Background" Value="{DynamicResource TinyHarness.ChatSoftSurface}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TinyHarness.ChatSoftText}"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                  <Border x:Name="Pill" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Pill" Property="Background" Value="{DynamicResource TinyHarness.ChatSoftHover}"/><Setter Property="Foreground" Value="{DynamicResource TinyHarness.ChatSoftHoverText}"/></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
+              </Style>
+            </StackPanel.Resources>
+            <TextBlock Text="{loc:Text Assistant.EmptyTitle}" TextWrapping="Wrap" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TinyHarness.Text}" Margin="0,12,0,8"/>
+            <TextBlock Text="{loc:Text Assistant.EmptyHint}" FontSize="12" Foreground="{DynamicResource TinyHarness.Muted}" TextWrapping="Wrap" Margin="0,0,0,20"/>
+            <Button x:Name="EmptyStatePrompt" Click="SuggestedPrompt_Click" Style="{StaticResource EmptyStatePromptButton}" HorizontalContentAlignment="Left" Visibility="Collapsed"/>
+          </StackPanel>
+        </ScrollViewer>
+        <Button x:Name="JumpButton" Content="{loc:Text Assistant.JumpToLatest}" Click="Jump_Click" Style="{StaticResource QuietButton}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,18,8" Background="{DynamicResource TinyHarness.Selected}" Visibility="Collapsed"/>
+      </Grid>
+      <!-- ── 错误横幅 ── -->
+      <Border x:Name="TurnStatusBanner" Grid.Row="3" Margin="12,4" Padding="8" Visibility="Collapsed" BorderBrush="{DynamicResource TinyHarness.Danger}" BorderThickness="1" CornerRadius="6"><TextBox x:Name="TurnStatus" Style="{StaticResource ChatSelectableText}" FontSize="11" Foreground="{DynamicResource TinyHarness.Text}" AutomationProperties.LiveSetting="Polite"/></Border>
+      <Border Grid.Row="4" Height="8"/>
+      <!-- 仅覆盖当前聊天面板；输入框与工具栏共用更高层级，预览期间仍能编辑。 -->
+      <Grid x:Name="ImagePreviewOverlay" Grid.RowSpan="6" Panel.ZIndex="10" Visibility="Collapsed" Background="#B30C1018" MouseLeftButtonDown="PreviewBackdrop_MouseDown" PreviewMouseWheel="Preview_MouseWheel">
+        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="{Binding ActualHeight,ElementName=ComposerArea}"/></Grid.RowDefinitions>
+        <Border x:Name="PreviewViewport" Margin="24" ClipToBounds="True" Focusable="True" SizeChanged="PreviewViewport_SizeChanged">
+          <Grid>
+          <Image x:Name="PreviewImage" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5" Cursor="Hand" Focusable="True" AutomationProperties.Name="{loc:Text Assistant.PreviewedImage}" MouseLeftButtonDown="PreviewImage_MouseDown" MouseMove="PreviewImage_MouseMove" MouseLeftButtonUp="PreviewImage_MouseUp" LostMouseCapture="PreviewImage_LostMouseCapture">
+            <Image.RenderTransform><TransformGroup><ScaleTransform x:Name="PreviewScale"/><TranslateTransform x:Name="PreviewTranslate"/></TransformGroup></Image.RenderTransform>
+            <Image.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="{loc:Text Assistant.CopyImage}" Click="PreviewCopy_Click" AutomationProperties.Name="{loc:Text Assistant.CopyImage}">
+                  <MenuItem.Icon><controls:AppIcon Kind="Copy" Width="15" Height="15" Margin="0,0,4,0" RenderTransformOrigin="0.5,0.5"><controls:AppIcon.RenderTransform><ScaleTransform ScaleX="1.1" ScaleY="1.1"/></controls:AppIcon.RenderTransform></controls:AppIcon></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{loc:Text Assistant.SaveAs}" Click="PreviewSaveAs_Click" AutomationProperties.Name="{loc:Text Assistant.SaveImageAs}">
+                  <MenuItem.Icon><controls:AppIcon Kind="ArrowDownload" Width="15" Height="15" Margin="0,0,4,0" RenderTransformOrigin="0.5,0.5"><controls:AppIcon.RenderTransform><ScaleTransform ScaleX="1.1" ScaleY="1.1"/></controls:AppIcon.RenderTransform></controls:AppIcon></MenuItem.Icon>
+                </MenuItem>
+              </ContextMenu>
+            </Image.ContextMenu>
+          </Image>
+          <TextBox x:Name="PreviewText" Visibility="Collapsed" IsReadOnly="True" Padding="12" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontFamily="Consolas, Microsoft YaHei UI" Background="{DynamicResource TinyHarness.Surface}" Foreground="{DynamicResource TinyHarness.Text}" BorderBrush="{DynamicResource TinyHarness.Border}"/>
+          </Grid>
+        </Border>
+      </Grid>
+      <!-- ── Composer ── -->
+      <Grid x:Name="ComposerArea" Grid.Row="5" Margin="12,5,12,12" Panel.ZIndex="20">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Border x:Name="PreviewToolbar" Visibility="Collapsed" Margin="0,0,0,10" Padding="6" HorizontalAlignment="Center" CornerRadius="12" Background="{DynamicResource TinyHarness.PopupSurface}" BorderBrush="{DynamicResource TinyHarness.Border}" BorderThickness="1">
+          <StackPanel Orientation="Horizontal">
+            <StackPanel.Resources><Style x:Key="PreviewToolButton" TargetType="Button" BasedOn="{StaticResource QuietButton}"><Setter Property="Width" Value="36"/><Setter Property="Height" Value="32"/><Setter Property="Margin" Value="1,0"/><Setter Property="Foreground" Value="{DynamicResource TinyHarness.Text}"/></Style></StackPanel.Resources>
+            <Button x:Name="PreviewPreviousButton" Style="{StaticResource PreviewToolButton}" Click="PreviewPrevious_Click" ToolTip="{loc:Text Assistant.PreviousImageHint}" AutomationProperties.Name="{loc:Text Assistant.PreviousImage}"><controls:AppIcon Kind="ChevronLeft" Width="17" Height="17"/></Button>
+            <Button x:Name="PreviewNextButton" Style="{StaticResource PreviewToolButton}" Click="PreviewNext_Click" ToolTip="{loc:Text Assistant.NextImageHint}" AutomationProperties.Name="{loc:Text Assistant.NextImage}"><controls:AppIcon Kind="ChevronRight" Width="17" Height="17"/></Button>
+            <Button x:Name="PreviewResetButton" Style="{StaticResource PreviewToolButton}" Click="PreviewReset_Click" ToolTip="{loc:Text Assistant.ResetZoomHint}" AutomationProperties.Name="{loc:Text Assistant.ResetZoom}"><controls:AppIcon Kind="ArrowReset" Width="17" Height="17"/></Button>
+            <Button x:Name="PreviewDeleteButton" Style="{DynamicResource TinyHarness.CellDeleteButton}" Width="36" Height="32" Margin="1,0" Click="PreviewDelete_Click" ToolTip="{loc:Text Assistant.DeleteImage}" AutomationProperties.Name="{loc:Text Assistant.DeleteImage}"/>
+            <Button x:Name="PreviewCloseButton" Style="{StaticResource PreviewToolButton}" Click="PreviewClose_Click" ToolTip="{loc:Text Assistant.CloseImagePreviewHint}" AutomationProperties.Name="{loc:Text Assistant.CloseImagePreview}"><controls:AppIcon Kind="Dismiss" Width="17" Height="17"/></Button>
+          </StackPanel>
+        </Border>
+        <ContentControl Grid.Row="2" x:Name="AskUserHost" HorizontalContentAlignment="Stretch" Visibility="Collapsed"/>
+        <TextBlock Grid.Row="2" x:Name="WechatReadOnlyHint" Margin="8,1,4,3" FontSize="12" Foreground="{DynamicResource TinyHarness.Muted}" HorizontalAlignment="Right" TextWrapping="Wrap" Text="{loc:Text Assistant.WechatReadOnly}" Visibility="Collapsed"/>
+        <Border Grid.Row="2" x:Name="InputCard" Padding="8,6" CornerRadius="14" Background="{DynamicResource TinyHarness.Surface}" BorderThickness="1">
+          <Border.Style><Style TargetType="Border"><Setter Property="BorderBrush" Value="{DynamicResource TinyHarness.Border}"/><Style.Triggers><DataTrigger Binding="{Binding IsKeyboardFocused,ElementName=InputTextBox}" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource TinyHarness.Accent}"/></DataTrigger></Style.Triggers></Style></Border.Style>
+          <StackPanel>
+            <!-- 附件 chip：显示在输入卡内部（Codex / VS Copilot Chat 通行模式） -->
+            <ItemsControl x:Name="AttachmentsRow" Margin="2,0,2,4" Visibility="Collapsed">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate><DataTemplate>
+                <Grid x:Name="AttachmentCard" Width="100" Margin="3,6,10,5" ClipToBounds="False">
+                  <Button x:Name="Chip" Height="80" Padding="3" Cursor="Hand" ToolTip="{Binding Name}" Click="AttachmentChip_Click" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{loc:Text Assistant.AttachmentPreviewHint}">
+                    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource QuietButton}"><Setter Property="Background" Value="{DynamicResource TinyHarness.Hover}"/><Setter Property="Padding" Value="3"/><Style.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource TinyHarness.Selected}"/></Trigger></Style.Triggers></Style></Button.Style>
+                    <Grid>
+                      <Image Source="{Binding Thumbnail}" Stretch="Uniform" AutomationProperties.Name="{loc:Text Assistant.AttachmentThumbnail}"/>
+                      <StackPanel x:Name="TextAttachmentLabel" VerticalAlignment="Center" Margin="4">
+                        <TextBlock Text="{Binding AttachmentType}" FontSize="18" Foreground="{DynamicResource TinyHarness.Accent}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding Name}" FontSize="10" Foreground="{DynamicResource TinyHarness.Text}" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                  <!-- 删除与预览为同级按钮，右上角溢出且不被卡片裁切，避免删除同时打开预览。 -->
+                  <Button x:Name="ChipRemove" Width="23" Height="23" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-6,0" Padding="5" Panel.ZIndex="1" Click="RemoveAttachment_Click" ToolTip="{loc:Text Assistant.RemoveAttachment}" AutomationProperties.Name="{loc:Text Assistant.RemoveAttachment}">
+                    <Button.Style><Style TargetType="Button">
+                      <Setter Property="Opacity" Value="0"/><Setter Property="IsHitTestVisible" Value="False"/>
+                      <Setter Property="Background" Value="#ED25272B"/><Setter Property="Foreground" Value="White"/><Setter Property="Cursor" Value="Hand"/>
+                      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="RemoveSurface" Background="{TemplateBinding Background}" CornerRadius="12" Padding="{TemplateBinding Padding}" BorderBrush="#B3FFFFFF" BorderThickness="1"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RemoveSurface" Property="Background" Value="#FF45484E"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.35"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsMouseOver,ElementName=AttachmentCard}" Value="True"><Setter Property="Opacity" Value="1"/><Setter Property="IsHitTestVisible" Value="True"/></DataTrigger>
+                        <DataTrigger Binding="{Binding IsKeyboardFocusWithin,ElementName=AttachmentCard}" Value="True"><Setter Property="Opacity" Value="1"/><Setter Property="IsHitTestVisible" Value="True"/></DataTrigger>
+                      </Style.Triggers>
+                    </Style></Button.Style>
+                    <controls:AppIcon Kind="Dismiss" Width="11" Height="11"/>
+                  </Button>
+                </Grid>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding ShowAttachmentType}" Value="False"><Setter TargetName="TextAttachmentLabel" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                </DataTemplate.Triggers>
+              </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <controls:PlaceholderTextBox x:Name="InputTextBox" PlaceholderText="{loc:Text Assistant.ComposerPlaceholder}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="62" MaxHeight="160" VerticalScrollBarVisibility="Auto" Background="Transparent" BorderThickness="0" Padding="6,6" FontSize="13" Foreground="{DynamicResource TinyHarness.Text}" PreviewKeyDown="Input_KeyDown" TextChanged="Input_TextChanged" AutomationProperties.Name="{loc:Text Assistant.ComposerName}"/>
+            <Popup x:Name="ToolsPopup" services:PopupMaterialSupport.Enabled="True" Placement="Top" PlacementTarget="{Binding ElementName=InputCard}" VerticalOffset="-6" StaysOpen="False" AllowsTransparency="False">
+              <Border services:PopupMaterialSupport.ReadingSurface="True" Width="{Binding ActualWidth,ElementName=InputCard}" Padding="10" Background="{DynamicResource TinyHarness.PopupSurface}" TextElement.Foreground="{DynamicResource TinyHarness.Text}" PreviewKeyDown="ToolsPopup_KeyDown">
+                <Grid>
+                  <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                  <ListBox x:Name="ToolsListBox" Foreground="{DynamicResource TinyHarness.Text}" Background="Transparent" BorderThickness="0" MaxHeight="220" PreviewMouseLeftButtonUp="ToolsList_MouseUp" AutomationProperties.Name="{loc:Text Assistant.AvailableSkills}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+                      <Setter Property="Height" Value="32"/><Setter Property="Padding" Value="6,0"/>
+                      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                      <Setter Property="VerticalContentAlignment" Value="Center"/>
+                      <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+                    </Style></ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate><DataTemplate>
+                      <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Foreground="{DynamicResource TinyHarness.Text}" TextTrimming="CharacterEllipsis"/>
+                        <Border Grid.Column="1" Background="Transparent" Padding="4" ToolTip="{Binding Description}" AutomationProperties.Name="{loc:Text Assistant.SkillDescription}" AutomationProperties.HelpText="{Binding Description}">
+                          <controls:AppIcon Kind="ErrorCircle" Width="14" Height="14" Foreground="{DynamicResource TinyHarness.Muted}"/>
+                        </Border>
+                      </Grid>
+                    </DataTemplate></ListBox.ItemTemplate>
+                  </ListBox>
+                  <TextBlock x:Name="ToolsEmptyText" Text="{loc:Text Assistant.NoMatchingSkills}" Foreground="{DynamicResource TinyHarness.Muted}" TextWrapping="Wrap" Margin="8" Visibility="Collapsed" IsHitTestVisible="False"/>
+                  <TextBlock Grid.Row="1" Margin="0,6,0,0" Text="{loc:Text Assistant.SkillKeyboardHint}" Foreground="{DynamicResource TinyHarness.Muted}" TextWrapping="Wrap" FontSize="11"/>
+                </Grid>
+              </Border>
+            </Popup>
+            <Grid Margin="2,3,2,3"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Button x:Name="AttachButton" Content="＋" Click="Attach_Click" Style="{StaticResource QuietButton}" ToolTip="{loc:Text Assistant.AddAttachmentHint}" AutomationProperties.Name="{loc:Text Assistant.AddAttachment}" FontSize="14" Padding="7,3"/>
+              <Button x:Name="ReferenceButton" Content="@" Grid.Column="1" Click="Reference_Click" Style="{StaticResource QuietButton}" ToolTip="{loc:Text Assistant.PickSkill}" AutomationProperties.Name="{loc:Text Assistant.PickSkill}" FontSize="14" Padding="7,3"/>
+              <ToggleButton x:Name="ModelPickerToggle" Grid.Column="2" MinWidth="0" HorizontalAlignment="Left" Style="{StaticResource PickerToggle}" ToolTip="{loc:Text Assistant.ModelAndThinking}" AutomationProperties.Name="{loc:Text Assistant.PickModel}" Checked="ModelPickerToggle_Checked">
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="ModelDisplayName" TextTrimming="CharacterEllipsis" MaxWidth="160" HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+                  <TextBlock x:Name="ThinkingPickerLabel" Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                  <controls:AppIcon Kind="ChevronDown" Style="{DynamicResource TinyHarness.DropdownArrow}" Grid.Column="2" Margin="6,0,0,0"/>
+                </Grid>
+              </ToggleButton>
+              <Popup x:Name="ModelPickerPopup" services:PopupMaterialSupport.Enabled="True" IsOpen="{Binding IsChecked,ElementName=ModelPickerToggle,Mode=TwoWay}" StaysOpen="False" AllowsTransparency="False" Placement="Top" PlacementTarget="{Binding ElementName=ModelPickerToggle}" VerticalOffset="-4" Opened="ModelPicker_Opened" PreviewKeyDown="ModelPicker_KeyDown">
+                <local:ModelPickerContent x:Name="SharedModelPicker"/>
+              </Popup>
+              <Border Grid.Column="3" Width="28" Height="28" IsHitTestVisible="False"/>
+            </Grid>
+          </StackPanel>
+        </Border>
+        <Border Grid.Row="2" x:Name="SendCursorHost" Width="28" Height="28" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,11,10" Background="Transparent" ToolTip="{Binding ToolTip,ElementName=SendButton}">
+          <Border.Style><Style TargetType="Border"><Setter Property="Cursor" Value="Hand"/><Style.Triggers><DataTrigger Binding="{Binding IsEnabled,ElementName=SendButton}" Value="False"><Setter Property="Cursor" Value="No"/><Setter Property="ForceCursor" Value="True"/></DataTrigger></Style.Triggers></Style></Border.Style>
+          <Button x:Name="SendButton" Click="Send_Click" KeyboardNavigation.IsTabStop="True" Style="{StaticResource ComposerSendButton}" ToolTipService.ShowOnDisabled="True" AutomationProperties.HelpText="{Binding ToolTip,RelativeSource={RelativeSource Self}}">
+          <Grid>
+            <Path x:Name="SendArrow" Data="M 6.5,10.8 L 6.5,2.9 M 3.1,6.1 L 6.5,2.7 L 9.9,6.1" Width="13" Height="13" Stretch="None" Stroke="White" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            <controls:AppIcon x:Name="StopIcon" Kind="Square" Width="14" Height="14" Visibility="Collapsed"/>
+          </Grid>
+          </Button>
+        </Border>
+      </Grid>
+    </Grid>
+  </Border>
+</UserControl>

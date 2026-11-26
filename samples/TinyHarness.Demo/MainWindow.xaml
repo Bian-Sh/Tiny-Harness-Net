@@ -1,0 +1,94 @@
+<Window x:Class="TinyHarness.Demo.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:TinyHarness.Wpf;assembly=TinyHarness.Wpf"
+        xmlns:loc="clr-namespace:TinyHarness.Wpf.Localization;assembly=TinyHarness.Wpf"
+        Style="{StaticResource {x:Type Window}}" Title="Tiny Harness" Width="1100" Height="780" MinWidth="980" MinHeight="780"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" AllowsTransparency="False" Background="Transparent">
+    <WindowChrome.WindowChrome><WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="-1" CornerRadius="0" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="DemoNavigationVisibility"/>
+        <Style x:Key="DemoMenu" TargetType="RadioButton">
+            <Setter Property="Height" Value="40"/><Setter Property="Margin" Value="12,2"/><Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Foreground" Value="{DynamicResource TinyHarness.Muted}"/><Setter Property="FontSize" Value="15"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+                <Border x:Name="Chrome" Background="Transparent" CornerRadius="7"><Grid>
+                    <Border x:Name="Indicator" Width="3" Height="18" HorizontalAlignment="Left" Background="Transparent" CornerRadius="1"/>
+                    <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
+                        <ui:AppIcon Kind="{TemplateBinding Tag}" FontSize="15" Margin="0,0,12,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <ui:AppIcon.RenderTransform><ScaleTransform ScaleX="1.1" ScaleY="1.1"/></ui:AppIcon.RenderTransform>
+                        </ui:AppIcon>
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid></Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="{DynamicResource TinyHarness.Hover}"/></Trigger>
+                    <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chrome" Property="Background" Value="{DynamicResource TinyHarness.AccentSoft}"/><Setter TargetName="Indicator" Property="Background" Value="{DynamicResource TinyHarness.Accent}"/><Setter Property="Foreground" Value="{DynamicResource TinyHarness.Text}"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Indicator" Property="Background" Value="{DynamicResource TinyHarness.Accent}"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+    </Window.Resources>
+    <Border x:Name="ShellFrame" Background="{DynamicResource TinyHarness.Window}">
+        <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="180"/><ColumnDefinition Width="1"/><ColumnDefinition Width="*"/><ColumnDefinition x:Name="AssistantColumn" Width="400"/></Grid.ColumnDefinitions>
+            <StackPanel Grid.RowSpan="2" Background="Transparent">
+                <StackPanel Orientation="Horizontal" Margin="16,16,12,16" VerticalAlignment="Center">
+                    <ui:AppIcon Kind="Bot" Width="25" Height="25" Foreground="{DynamicResource TinyHarness.Accent}" VerticalAlignment="Center"/>
+                    <TextBlock Text="Tiny Harness" FontSize="17" FontWeight="SemiBold" Margin="9,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <RadioButton x:Name="ActivityNav" GroupName="DemoNavigation" Tag="{x:Static ui:IconKind.Home}" Style="{StaticResource DemoMenu}" Content="活动计划" IsChecked="True"/>
+                <RadioButton x:Name="SimulationNav" GroupName="DemoNavigation" Tag="{x:Static ui:IconKind.Wechat}" Style="{StaticResource DemoMenu}" Content="微信模拟"/>
+            </StackPanel>
+            <Border Grid.Column="1" Grid.RowSpan="2" Background="{DynamicResource TinyHarness.Border}"/>
+            <ui:WindowTitleBar x:Name="TitleBar" Grid.Column="2" Grid.ColumnSpan="2" BrandingVisibility="Collapsed"
+                ApplicationToolsVisibility="Visible" AssistantRequested="Assistant_Click" SettingsRequested="Settings_Click"/>
+            <ScrollViewer Grid.Row="1" Grid.Column="2" Margin="20,0,20,10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid Margin="0,16,8,20" HorizontalAlignment="Stretch" MaxWidth="720">
+                    <StackPanel Visibility="{Binding IsChecked,ElementName=ActivityNav,Converter={StaticResource DemoNavigationVisibility}}">
+                        <TextBlock Text="活动计划" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,18"/>
+                        <TextBlock x:Name="MigrationStatus" TextWrapping="Wrap" Foreground="{DynamicResource TinyHarness.Danger}" AutomationProperties.LiveSetting="Polite">
+                            <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Margin" Value="0,0,0,12"/><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="活动主题" FontWeight="Medium" Margin="0,0,0,7"/>
+                        <TextBox x:Name="ActivityTitle" Text="周末团队活动" MaxLength="120" MinHeight="36" AutomationProperties.Name="活动主题"/>
+                        <TextBlock Text="补充要求" FontWeight="Medium" Margin="0,16,0,7"/>
+                        <TextBox x:Name="ActivityNotes" Text="安排一小时，包含签到、分组和总结。" MaxLength="1000" MinHeight="88"
+                                 AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="补充要求"/>
+                        <Button Style="{DynamicResource TinyHarness.PrimaryButton}" HorizontalAlignment="Left" Margin="0,16,0,0" Click="PrepareActivity_Click">
+                            <StackPanel Orientation="Horizontal"><ui:AppIcon Kind="Bot" Width="15" Height="15" Margin="0,0,7,0"/><TextBlock Text="交给助手"/></StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Visibility="{Binding IsChecked,ElementName=SimulationNav,Converter={StaticResource DemoNavigationVisibility}}">
+                        <TextBlock Text="微信模拟" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,18"/>
+                        <TextBlock Text="收到的消息" FontWeight="Medium" Margin="0,0,0,7"/>
+                        <TextBox x:Name="SimulationInput" AutomationProperties.Name="模拟微信消息" MinHeight="88" MaxLength="4000" AcceptsReturn="True"
+                                 TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" TextChanged="SimulationInput_Changed"/>
+                        <Button x:Name="SimulationSend" Style="{DynamicResource TinyHarness.PrimaryButton}" HorizontalAlignment="Left" Margin="0,16,0,0" Click="SimulationSend_Click" Content="发送模拟消息"/>
+                        <TextBlock Text="机器人回复" FontWeight="Medium" Margin="0,22,0,7"/>
+                        <TextBox x:Name="SimulationResponse" AutomationProperties.Name="模拟微信回复" MinHeight="140" MaxHeight="340" IsReadOnly="True"
+                                 TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"/>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+            <GridSplitter x:Name="AssistantSplitter" Grid.Row="1" Grid.Column="2" Width="12" Margin="0,0,-6,0" HorizontalAlignment="Right"
+                          Background="Transparent" Panel.ZIndex="30" ResizeDirection="Columns" ResizeBehavior="CurrentAndNext" Cursor="SizeWE" ShowsPreview="False"
+                          AutomationProperties.Name="{loc:Text Shell.ResizeAssistant}"/>
+            <ContentControl x:Name="AssistantHost" Grid.Row="1" Grid.Column="3">
+                <ContentControl.Template><ControlTemplate TargetType="ContentControl">
+                    <Grid>
+                        <ContentPresenter/>
+                        <Border x:Name="AssistantGlassOutline" BorderBrush="{DynamicResource TinyHarness.Settings.BorderLightBrush}" BorderThickness="1"
+                                CornerRadius="10" Visibility="Collapsed" IsHitTestVisible="False" SnapsToDevicePixels="True"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Path=(ui:ThemeService.GlassActive),RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                            <Setter TargetName="AssistantGlassOutline" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></ContentControl.Template>
+            </ContentControl>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,21 @@
+{
+  "InputFilter.Close": "關閉查詢",
+  "InputFilter.Search": "查詢候選",
+  "InputFilter.Apply": "使用所選記錄",
+  "InputFilter.Selected": "已選記錄",
+  "InputFilter.SelectionLimit": "最多選擇 {0} 筆記錄",
+  "InputFilter.Loading": "正在查詢…",
+  "InputFilter.Failed": "查詢未完成，請重試。原答案未變更。",
+  "InputFilter.Empty": "沒有相符的記錄",
+  "InputFilter.Count": "{0} 筆記錄",
+  "InputFilter.LocalCount": "目前查詢結果：{0} / {1} 筆",
+  "InputFilter.More": "已顯示 {0} 筆，還有更多相符記錄",
+  "InputFilter.customers": "查詢客戶",
+  "InputFilter.products": "查詢產品",
+  "InputFilter.orders": "查詢訂單",
+  "InputFilter.parameters": "查詢產品參數",
+  "InputFilter.handles": "查詢把手",
+  "InputFilter.hole_directions": "查詢孔向",
+  "InputFilter.product_usage": "查詢產品使用客戶",
+  "InputFilter.customer_prices": "查詢客戶報價"
+}

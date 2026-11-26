@@ -1,0 +1,15 @@
+{
+  "System.BackupFileRequired": "未选择备份文件。",
+  "System.BackupFileMissing": "备份文件不存在。",
+  "System.RestoreScheduled": "备份数据已准备导入，软件重启后将自动完成恢复。",
+  "System.ImportFailed": "导入失败：{0}",
+  "System.BackupDriveRequired": "未选择移动存储设备。",
+  "System.BackupCompleted": "备份完成，保存至 {0}",
+  "System.BackupFailed": "备份失败：{0}",
+  "System.BackupDueNoDrive": "已超过备份周期，但未检测到移动存储设备。",
+  "System.RemovableDrive": "移动存储",
+  "System.ThemeReadFailed": "外观配置无法读取，已恢复默认主题。",
+  "System.OriginalPasswordInvalid": "原始密码不正确。",
+  "System.NewPasswordRequired": "新密码不能为空。",
+  "System.ResetFailed": "清除项目数据失败：{0}"
+}

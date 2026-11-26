@@ -1,0 +1,25 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- 聊天与设置共用的主题画刷。 -->
+  <SolidColorBrush x:Key="TinyHarness.Canvas" Color="#EDF2F7"/>
+  <SolidColorBrush x:Key="TinyHarness.Window" Color="#F5F6F8"/>
+  <SolidColorBrush x:Key="TinyHarness.Surface" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="TinyHarness.SurfaceAlt" Color="#F8FAFC"/>
+  <SolidColorBrush x:Key="TinyHarness.PopupSurface" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="TinyHarness.Text" Color="#20242C"/>
+  <SolidColorBrush x:Key="TinyHarness.Muted" Color="#647084"/>
+  <SolidColorBrush x:Key="TinyHarness.TextTertiary" Color="#647084"/>
+  <SolidColorBrush x:Key="TinyHarness.Border" Color="#E2E7EE"/>
+  <SolidColorBrush x:Key="TinyHarness.BorderSubtle" Color="#18000000"/>
+  <SolidColorBrush x:Key="TinyHarness.Hover" Color="#EEF2F7"/>
+  <SolidColorBrush x:Key="TinyHarness.Selected" Color="#DFEAFC"/>
+  <SolidColorBrush x:Key="TinyHarness.Accent" Color="#2563EB"/>
+  <SolidColorBrush x:Key="TinyHarness.AccentHover" Color="#3B82F6"/>
+  <SolidColorBrush x:Key="TinyHarness.AccentText" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="TinyHarness.Link" Color="#2563EB"/>
+  <SolidColorBrush x:Key="TinyHarness.Danger" Color="#B42336"/>
+  <SolidColorBrush x:Key="TinyHarness.DangerSoft" Color="#FDECEF"/>
+  <SolidColorBrush x:Key="TinyHarness.Warning" Color="#946200"/>
+  <SolidColorBrush x:Key="TinyHarness.ChatSoftSurface" Color="#99EEF2F7"/>
+  <SolidColorBrush x:Key="TinyHarness.ChatSoftHover" Color="#BFDDEBFF"/>
+  <FontFamily x:Key="TinyHarness.FontFamily">Microsoft YaHei UI, Segoe UI</FontFamily>
+</ResourceDictionary>

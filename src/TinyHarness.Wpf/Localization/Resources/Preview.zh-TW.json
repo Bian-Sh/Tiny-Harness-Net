@@ -1,0 +1,16 @@
+{
+  "Preview.DownloadButton.Title": "下載按鈕尺寸對比",
+  "Preview.DownloadButton.Theme": "預覽主題",
+  "Preview.DownloadButton.Gray": "截圖灰色",
+  "Preview.DownloadButton.Light": "淺色",
+  "Preview.DownloadButton.Dark": "深色",
+  "Preview.DownloadButton.Progress": "下載進度",
+  "Preview.DownloadButton.Candidate": "圓底尺寸",
+  "Preview.DownloadButton.Completed": "下載完成",
+  "Preview.DownloadButton.Downloading": "下載中",
+  "Preview.DownloadButton.CandidateFormat": "{0}  /  {1} DIP",
+  "Preview.DownloadButton.OriginalFormat": "原版  /  {0} DIP",
+  "Preview.DownloadButton.NoSelection": "尚未選擇",
+  "Preview.DownloadButton.SelectionFormat": "目前選擇：{0} DIP",
+  "Preview.DownloadButton.Notes": "## 隔離更新範例\n\n下載按鈕尺寸對比。"
+}

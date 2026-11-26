@@ -1,0 +1,22 @@
+{
+  "Chat.WaitingForModel": "等待模型响应",
+  "Chat.WaitingForAnswer": "等待你的回答",
+  "Chat.WaitingForFinanceDispatch": "等待你确认发送财务资料",
+  "Chat.TimeUnknown": "时间未知",
+  "Chat.LegacyTimeUnknown": "旧格式未记录时间",
+  "Chat.TokenUsage": "Token 用量",
+  "Chat.TokenCount": "{0} tokens",
+  "Chat.TokenCountShort": "{0} tok",
+  "Chat.NotReported": "未提供",
+  "Chat.CacheHit": "缓存命中",
+  "Chat.UncachedInput": "未缓存输入",
+  "Chat.CachedInput": "缓存读取",
+  "Chat.Output": "输出",
+  "Chat.RunningTool": "正在执行工具",
+  "Chat.PreparingTool": "正在准备工具调用",
+  "Chat.ReceivingAnalysis": "正在接收分析内容",
+  "Chat.ReceivingReply": "正在接收回复",
+  "Chat.Completed": "处理完成",
+  "Chat.Cancelled": "已取消",
+  "Chat.Failed": "处理失败"
+}

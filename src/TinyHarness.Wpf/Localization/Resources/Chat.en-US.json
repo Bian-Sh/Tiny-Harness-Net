@@ -1,0 +1,22 @@
+{
+  "Chat.WaitingForModel": "Waiting for the model",
+  "Chat.WaitingForAnswer": "Waiting for your answer",
+  "Chat.WaitingForFinanceDispatch": "Waiting for you to approve sending financial data",
+  "Chat.TimeUnknown": "Unknown time",
+  "Chat.LegacyTimeUnknown": "Time was not recorded in the old format",
+  "Chat.TokenUsage": "Token usage",
+  "Chat.TokenCount": "{0} tokens",
+  "Chat.TokenCountShort": "{0} tok",
+  "Chat.NotReported": "Not reported",
+  "Chat.CacheHit": "Cache hit rate",
+  "Chat.UncachedInput": "Uncached input",
+  "Chat.CachedInput": "Cache reads",
+  "Chat.Output": "Output",
+  "Chat.RunningTool": "Running a tool",
+  "Chat.PreparingTool": "Preparing a tool call",
+  "Chat.ReceivingAnalysis": "Receiving analysis",
+  "Chat.ReceivingReply": "Receiving a reply",
+  "Chat.Completed": "Completed",
+  "Chat.Cancelled": "Cancelled",
+  "Chat.Failed": "Failed"
+}

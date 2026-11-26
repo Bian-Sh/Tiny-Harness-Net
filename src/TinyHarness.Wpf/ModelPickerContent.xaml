@@ -1,0 +1,153 @@
+<UserControl x:Class="TinyHarness.Wpf.ModelPickerContent"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:TinyHarness.Wpf.Localization"
+             xmlns:controls="clr-namespace:TinyHarness.Wpf"
+             xmlns:services="clr-namespace:TinyHarness.Wpf.Theming"
+             FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13" Foreground="{DynamicResource TinyHarness.Text}"
+             services:PopupMaterialSupport.ReadingSurface="True">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="ChatControlStyles.xaml"/></ResourceDictionary.MergedDictionaries>
+      <Style x:Key="PickerPopupBorder" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource TinyHarness.PopupSurface}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource TinyHarness.Border}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="Padding" Value="6"/>
+      </Style>
+      <Style x:Key="PickerList" TargetType="ListBox">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Foreground" Value="{DynamicResource TinyHarness.Muted}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        <Setter Property="ItemContainerStyle">
+          <Setter.Value>
+            <Style TargetType="ListBoxItem">
+              <Setter Property="Foreground" Value="{DynamicResource TinyHarness.Muted}"/>
+              <Setter Property="Padding" Value="8,5"/>
+              <Setter Property="Cursor" Value="Hand"/>
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Row" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                      <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource TinyHarness.Hover}"/></Trigger>
+                      <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource TinyHarness.Selected}"/><Setter Property="Foreground" Value="{DynamicResource TinyHarness.Text}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="ModelProviderFoldout" TargetType="Expander">
+        <Setter Property="IsExpanded" Value="True"/>
+        <Setter Property="Foreground" Value="{DynamicResource TinyHarness.Muted}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Expander">
+          <StackPanel>
+            <ToggleButton x:Name="ProviderModelHeader" Height="32" Margin="0,1" Cursor="Hand"
+                          PreviewKeyDown="ProviderModelHeader_PreviewKeyDown"
+                          IsChecked="{Binding IsExpanded,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}"
+                          Content="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}"
+                          HorizontalContentAlignment="Stretch" FocusVisualStyle="{x:Null}"
+                          ToolTip="{TemplateBinding Header}" AutomationProperties.Name="{Binding Header,RelativeSource={RelativeSource TemplatedParent}}"
+                          AutomationProperties.HelpText="{loc:Text Provider.FoldoutHint}">
+              <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+                <Border x:Name="HeaderSurface" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" Padding="7,0">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <controls:AppIcon x:Name="ProviderArrow" Kind="ChevronRight" Width="12" Height="12" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontSize="11" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+                  </Grid>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsChecked" Value="True"><Setter TargetName="ProviderArrow" Property="Kind" Value="ChevronDown"/></Trigger>
+                  <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="HeaderSurface" Property="Background" Value="{DynamicResource TinyHarness.Hover}"/></Trigger>
+                  <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="HeaderSurface" Property="BorderBrush" Value="{DynamicResource TinyHarness.Accent}"/></Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate></ToggleButton.Template>
+            </ToggleButton>
+            <ContentPresenter x:Name="ProviderModelsBody" ContentSource="Content" Visibility="Collapsed"/>
+          </StackPanel>
+          <ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="ProviderModelsBody" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+      </Style>
+      <LinearGradientBrush x:Key="ThinkingSliderGradient" StartPoint="0,0.5" EndPoint="1,0.5">
+        <GradientStop Color="#30D158" Offset="0"/>
+        <GradientStop Color="#3B82F6" Offset="1"/>
+      </LinearGradientBrush>
+      <Style x:Key="ThinkingSlider" TargetType="Slider">
+        <Setter Property="Minimum" Value="0"/>
+        <Setter Property="IsSnapToTickEnabled" Value="True"/>
+        <Setter Property="TickFrequency" Value="1"/>
+        <Setter Property="IsMoveToPointEnabled" Value="True"/>
+        <Setter Property="Height" Value="20"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Slider">
+              <Grid Background="Transparent">
+                <Border Height="8" CornerRadius="4" VerticalAlignment="Center" Background="{StaticResource ThinkingSliderGradient}"/>
+                <Track x:Name="PART_Track">
+                  <Track.DecreaseRepeatButton>
+                    <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Focusable="False">
+                      <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Grid Background="Transparent"/></ControlTemplate></RepeatButton.Template>
+                    </RepeatButton>
+                  </Track.DecreaseRepeatButton>
+                  <Track.IncreaseRepeatButton>
+                    <RepeatButton Command="{x:Static Slider.IncreaseLarge}" Focusable="False">
+                      <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Grid Background="Transparent"/></ControlTemplate></RepeatButton.Template>
+                    </RepeatButton>
+                  </Track.IncreaseRepeatButton>
+                  <Track.Thumb>
+                    <Thumb Width="16" Height="16" Focusable="False">
+                      <Thumb.Template>
+                        <ControlTemplate TargetType="Thumb">
+                          <Ellipse Fill="White" Stroke="#33000000" StrokeThickness="0.5">
+                            <Ellipse.Effect><DropShadowEffect BlurRadius="5" ShadowDepth="1" Opacity="0.3" Color="#000000"/></Ellipse.Effect>
+                          </Ellipse>
+                        </ControlTemplate>
+                      </Thumb.Template>
+                    </Thumb>
+                  </Track.Thumb>
+                </Track>
+              </Grid>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <Border services:PopupMaterialSupport.ReadingSurface="True" Style="{StaticResource PickerPopupBorder}" Width="272">
+    <StackPanel>
+      <TextBlock Text="{loc:Text Assistant.Model}" FontSize="10" Foreground="{DynamicResource TinyHarness.TextTertiary}" Margin="9,6,0,4"/>
+      <TextBlock x:Name="ModelListEmpty" Text="{loc:Text Assistant.NoModels}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TinyHarness.TextTertiary}" Margin="9,4,9,8" Visibility="Collapsed"/>
+      <ListBox x:Name="ModelList" Style="{StaticResource PickerList}" IsSynchronizedWithCurrentItem="False" MaxHeight="196" SelectionChanged="ModelList_SelectionChanged">
+        <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Model}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Model}"/></DataTemplate></ListBox.ItemTemplate>
+        <ListBox.GroupStyle><GroupStyle><GroupStyle.ContainerStyle><Style TargetType="GroupItem">
+          <Setter Property="AutomationProperties.Name" Value="{Binding Items[0].ProviderName}"/>
+          <Setter Property="AutomationProperties.HelpText" Value="{loc:Text Provider.FoldoutHint}"/>
+          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem">
+            <Expander Style="{StaticResource ModelProviderFoldout}" Header="{Binding Items[0].ProviderName}"><ItemsPresenter/></Expander>
+          </ControlTemplate></Setter.Value></Setter>
+        </Style></GroupStyle.ContainerStyle></GroupStyle></ListBox.GroupStyle>
+      </ListBox>
+      <Border BorderBrush="{DynamicResource TinyHarness.BorderSubtle}" BorderThickness="0,1,0,0" Margin="0,6,0,0" Padding="6,8,6,2">
+        <StackPanel>
+          <Grid>
+            <TextBlock Text="{loc:Text Assistant.ThinkingLevel}" FontSize="11" Foreground="{DynamicResource TinyHarness.TextTertiary}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="ThinkingLabel" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TinyHarness.Link}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+          </Grid>
+          <Slider x:Name="ThinkingSlider" Style="{StaticResource ThinkingSlider}" Margin="3,9,3,4" Maximum="0" IsEnabled="False" ValueChanged="ThinkingSlider_ValueChanged" AutomationProperties.Name="{loc:Text Assistant.ThinkingLevel}"/>
+        </StackPanel>
+      </Border>
+      <Button x:Name="SettingsButton" Content="{loc:Text Assistant.ModelSettingsMenu}" Click="SettingsButton_Click" Style="{StaticResource QuietButton}" HorizontalAlignment="Left" Margin="6,4,0,6" AutomationProperties.Name="{loc:Text Assistant.ModelSettings}" Visibility="Collapsed"/>
+    </StackPanel>
+  </Border>
+</UserControl>
