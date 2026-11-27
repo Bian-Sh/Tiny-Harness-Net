@@ -83,10 +83,17 @@ internal static partial class Program
             CheckNativeChatGeometry(panel);
             Snapshot(panel, snapshots, "聊天-窄窗-空状态.png");
 
+            var pickerToggle = Named<ToggleButton>(panel, "ModelPickerToggle");
+            pickerToggle.IsChecked = true;
+            CheckPopupOutline(Named<Popup>(panel, "ModelPickerPopup"));
+            pickerToggle.IsChecked = false;
+            Pump();
+
             Click(Named<Button>(panel, "ReferenceButton"));
             var toolPopup = Named<Popup>(panel, "ToolsPopup");
             var toolList = Named<ListBox>(panel, "ToolsListBox");
             WaitFor(() => toolPopup.IsOpen && toolList.Items.Count > 0, "原 @ 入口未打开已注册工具候选");
+            CheckPopupOutline(toolPopup);
             toolList.SelectedItem = toolList.Items.OfType<ToolDefinition>().Single(item => item.Name == "count_guests");
             var useTool = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(panel)!, Environment.TickCount, Key.Tab) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
             input.RaiseEvent(useTool);
@@ -242,8 +249,18 @@ internal static partial class Program
         Click(Named<Button>(panel, "HistoryToggleButton"));
         var popup = Named<System.Windows.Controls.Primitives.Popup>(panel, "HistoryPopup");
         WaitFor(() => Elements<Button>(popup.Child).Any(button => button.Name == "HistoryLoadButton" && Equals(button.Tag, id)), "历史列表未显示当前会话");
+        CheckPopupOutline(popup);
         Click(Elements<Button>(popup.Child).Single(button => button.Name == "HistoryLoadButton" && Equals(button.Tag, id)));
         Pump();
+    }
+
+    private static void CheckPopupOutline(Popup popup)
+    {
+        WaitFor(() => popup.IsOpen && PresentationSource.FromVisual(popup.Child) is not null, $"{popup.Name} 未打开原生弹层");
+        Pump();
+        var frame = popup.Child as Border ?? (popup.Child as UserControl)?.Content as Border;
+        Assert(frame is { BorderBrush: SolidColorBrush outline } && frame.BorderThickness == new Thickness(1)
+            && frame.Background is SolidColorBrush background && outline.Color != background.Color, $"{popup.Name} 没有区别于底色的弹层轮廓");
     }
 
     private static bool DocumentContains(DependencyObject root, string text) => Elements<ChatMarkdownView>(root).Any(view =>

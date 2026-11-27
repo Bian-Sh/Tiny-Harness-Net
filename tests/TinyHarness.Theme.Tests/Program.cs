@@ -155,6 +155,7 @@ internal static class Program
         var original = Brushes.Orange;
         var popupSurface = new Border { Width = 160, Height = 80 };
         popupSurface.Resources["TinyHarness.PopupSurface"] = original;
+        PopupMaterialSupport.SetReadingSurface(popupSurface, true);
         var popup = new Popup { Child = popupSurface, PlacementTarget = frame };
         PopupMaterialSupport.SetEnabled(popup, true);
         var panel = new Grid();
@@ -171,9 +172,12 @@ internal static class Program
             popup.IsOpen = true;
             WaitFor(() => ThemeService.GetBackdropStatus(popupSurface) == "native-failed", "弹层没有沿用宿主主题并独立验证材质。");
             Assert(calls == 2 && (popupSurface.Resources["TinyHarness.PopupSurface"] as SolidColorBrush)?.Color == ColorValue("#18202D"), "弹层没有单独尝试磨砂或未使用实色承载面。");
+            Assert(popupSurface.BorderThickness == new Thickness(1) && ReferenceEquals(popupSurface.BorderBrush, Brush(app, "FloatingOutline")),
+                "磨砂失败后弹层缺少主题轮廓。");
             highContrast = true;
             service.Apply(glass, persist: false);
             Assert(calls == 2 && ThemeService.GetBackdropStatus(window) == "high-contrast" && ThemeService.GetBackdropStatus(popupSurface) == "high-contrast", "高对比度模式仍尝试启用磨砂。");
+            Assert((popupSurface.BorderBrush as SolidColorBrush)?.Color == SystemColors.WindowTextColor, "弹层轮廓未跟随高对比度。");
             popup.IsOpen = false;
             Pump();
             Assert(ReferenceEquals(original, popupSurface.Resources["TinyHarness.PopupSurface"]) && !MaterialSurface.GetIsScope(popupSurface), "弹层关闭后没有恢复自己的资源及作用域。");
@@ -336,6 +340,8 @@ internal static class Program
             var picker = (ModelPickerContent)selector.FindName("SharedModelPicker");
             toggle.IsChecked = true;
             WaitFor(() => popup.IsOpen && picker.ModelListControl.SelectedIndex == 0, "微信弹层未加载当前模型。");
+            Assert(picker.Content is Border { BorderBrush: SolidColorBrush outline } border && border.BorderThickness == new Thickness(1)
+                && outline.Color == Brush(Application.Current, "FloatingOutline").Color, "微信模型弹层未使用主题轮廓。");
             var rows = picker.ModelListControl.ItemsSource;
             picker.ThinkingSliderControl.Value = 2;
             Pump();
