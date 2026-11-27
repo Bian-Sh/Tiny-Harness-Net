@@ -8,9 +8,9 @@ Tiny Harness 是一套可嵌入 Windows 桌面应用的 .NET 10 AI 助手组件�
 
 点击输入区的模型按钮，按服务商选择当前会话的模型，并为支持的模型调整思考等级。右侧的活动清单由离线模型在确认活动形式后生成，演示了追问题卡、工具调用和 Markdown 表格。Copilot 还支持会话历史、图片与文本附件，以及停靠和浮窗。
 
-![Windows 11 深色 Copilot 在活动计划对话中展开模型菜单，列出离线模型、星桥中转站和云舟中转站，并选中 nova-reasoner](docs/screenshots/chat-model-selection-win11.png)
+![Windows 11 浅色 Copilot 的模型菜单，保留系统绘制的圆角、细边和阴影，并选中 nova-reasoner](docs/screenshots/chat-model-selection-win11-native.png)
 
-配图为 Windows 11 深色磨砂主题下的应用实拍，仅展示 Copilot 面板与模型菜单内容，未采集系统窗外阴影。
+配图为 Windows 11 浅色磨砂主题的应用实拍，保留系统绘制的弹窗外缘。图中服务商和模型为演示配置。
 
 ### 管理多个模型提供商
 
