@@ -99,10 +99,24 @@ internal static partial class Program
             var useTool = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(panel)!, Environment.TickCount, Key.Tab) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
             input.RaiseEvent(useTool);
             Assert(useTool.Handled && input.Text == "@count_guests " && toolCalls == 0, "选取工具没有只插入草稿标记，或提前执行了工具");
-            input.Text = "执行工具";
-            Click(send);
+            var highlights = panel.FindName("ToolReferenceHighlights") as Canvas;
+            WaitFor(() => highlights?.Children.Count == 1, "从 @ 候选确认的工具没有绘制行内代码样式");
+            var initialLeft = Canvas.GetLeft(highlights!.Children[0]);
+            Assert(!highlights.IsHitTestVisible && highlights.Children[0] is Border { Background: not null, CornerRadius.TopLeft: 3 },
+                "行内代码底色未使用圆角，或拦截了原生输入");
+            input.Select(0, 0);
+            input.SelectedText = "请使用 ";
+            input.AppendText("统计来宾");
+            WaitFor(() => highlights.Children.Count == 1 && Canvas.GetLeft(highlights.Children[0]) > initialLeft, "编辑引用之外的文字后，行内底色没有跟随工具名称");
+            Snapshot(panel, snapshots, "聊天-工具引用.png");
+
             var toolConversation = LatestDesktop(hub).Id;
+            LoadHistory(panel, channel);
+            LoadHistory(panel, toolConversation);
+            WaitFor(() => input.Text == ToolPrompt && highlights.Children.Count == 1, "切回会话后没有恢复已确认的工具引用样式");
+            Click(send);
             WaitFor(() => hub.Get(toolConversation).State == TurnState.Completed && toolCalls == 1 && DocumentContains(messages, "已生成清单"), "注册工具没有经模型调度并恢复模型轮次");
+            Assert(hub.Get(toolConversation).Messages[0].Text == ToolPrompt && highlights.Children.Count == 0, "发送改写了引用文本，或清空草稿后留下了行内底色");
 
             input.Text = "保留草稿";
             var first = LatestDesktop(hub).Id;
@@ -326,6 +340,8 @@ internal static partial class Program
         public void Save(ConversationSnapshot conversation) => items[conversation.Id] = conversation;
     }
 
+    private const string ToolPrompt = "请使用 @count_guests 统计来宾";
+
     private sealed class OfflineModel : IChatModel
     {
         public async IAsyncEnumerable<ModelEvent> StreamAsync(ModelRequest request, [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -344,7 +360,7 @@ internal static partial class Program
                     await Task.Delay(Timeout.Infinite, cancellationToken);
                     break;
                 case "故障": throw new ChatModelException("受控故障");
-                case "执行工具":
+                case ToolPrompt:
                     yield return new ToolRequested(new ToolCall(Guid.NewGuid().ToString("N"), "count_guests", "{}"));
                     break;
                 case "合成偏好":

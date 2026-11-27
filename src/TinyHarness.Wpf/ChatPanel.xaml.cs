@@ -159,6 +159,7 @@ public partial class ChatPanel : UserControl
         ModelPickerToggle.IsChecked = false;
         ToolsPopup.IsOpen = false;
         InputTextBox.Text = draft.Text;
+        ToolReferenceHighlights.InvalidateArrange();
         AttachmentsRow.ItemsSource = draft.Attachments;
         messages.Clear();
         pickerSelection = null;
@@ -343,6 +344,7 @@ public partial class ChatPanel : UserControl
             if (!request.IsFaulted && !request.IsCanceled)
             {
                 draft.Text = "";
+                draft.ToolReferences.Clear();
                 draft.Attachments.Clear();
                 InputTextBox.Clear();
                 ClosePreview();
@@ -383,7 +385,9 @@ public partial class ChatPanel : UserControl
     private void Input_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (activeId == Guid.Empty || sender is not TextBox box) return;
-        ActiveDraft.Text = box.Text;
+        var draft = ActiveDraft;
+        if (draft.Text != box.Text) TrackToolReferenceEdits(draft.ToolReferences, box.Text, e.Changes);
+        draft.Text = box.Text;
         RenderComposer();
         if (box.IsKeyboardFocused && !composing && !updatingReference)
             _ = Dispatcher.InvokeAsync(() => { if (box.IsKeyboardFocused && !composing) RefreshTools(); }, DispatcherPriority.Input);
@@ -605,6 +609,7 @@ public partial class ChatPanel : UserControl
     private sealed class Draft
     {
         internal string Text { get; set; } = "";
+        internal List<ToolReference> ToolReferences { get; } = [];
         internal string? Notice { get; set; }
         internal bool LoadingFiles { get; set; }
         internal ObservableCollection<AttachmentView> Attachments { get; } = [];
@@ -613,6 +618,7 @@ public partial class ChatPanel : UserControl
         internal Draft Copy()
         {
             var copy = new Draft { Text = Text, Notice = Notice };
+            copy.ToolReferences.AddRange(ToolReferences);
             foreach (var item in Attachments) copy.Attachments.Add(item);
             foreach (var (id, started) in TurnStarts) copy.TurnStarts.Add(id, started);
             return copy;

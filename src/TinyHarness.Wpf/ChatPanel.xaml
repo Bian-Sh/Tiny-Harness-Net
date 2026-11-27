@@ -450,7 +450,10 @@
                 </DataTemplate.Triggers>
               </DataTemplate></ItemsControl.ItemTemplate>
             </ItemsControl>
-            <controls:PlaceholderTextBox x:Name="InputTextBox" PlaceholderText="{loc:Text Assistant.ComposerPlaceholder}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="62" MaxHeight="160" VerticalScrollBarVisibility="Auto" Background="Transparent" BorderThickness="0" Padding="6,6" FontSize="13" Foreground="{DynamicResource TinyHarness.Text}" PreviewKeyDown="Input_KeyDown" TextChanged="Input_TextChanged" AutomationProperties.Name="{loc:Text Assistant.ComposerName}"/>
+            <Grid>
+              <Canvas x:Name="ToolReferenceHighlights" IsHitTestVisible="False" ClipToBounds="True"/>
+              <controls:PlaceholderTextBox x:Name="InputTextBox" PlaceholderText="{loc:Text Assistant.ComposerPlaceholder}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="62" MaxHeight="160" VerticalScrollBarVisibility="Auto" Background="Transparent" BorderThickness="0" Padding="6,6" FontSize="13" Foreground="{DynamicResource TinyHarness.Text}" PreviewKeyDown="Input_KeyDown" TextChanged="Input_TextChanged" LayoutUpdated="ToolReferenceHighlights_LayoutUpdated" AutomationProperties.Name="{loc:Text Assistant.ComposerName}"/>
+            </Grid>
             <Popup x:Name="ToolsPopup" services:PopupMaterialSupport.Enabled="True" Placement="Top" PlacementTarget="{Binding ElementName=InputCard}" VerticalOffset="-6" StaysOpen="False" AllowsTransparency="False">
               <Border services:PopupMaterialSupport.ReadingSurface="True" Width="{Binding ActualWidth,ElementName=InputCard}" Padding="10" Background="{DynamicResource TinyHarness.PopupSurface}" TextElement.Foreground="{DynamicResource TinyHarness.Text}" PreviewKeyDown="ToolsPopup_KeyDown">
                 <Grid>
