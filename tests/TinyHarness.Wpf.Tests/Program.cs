@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -256,11 +257,16 @@ internal static partial class Program
 
     private static void CheckPopupOutline(Popup popup)
     {
-        WaitFor(() => popup.IsOpen && PresentationSource.FromVisual(popup.Child) is not null, $"{popup.Name} 未打开原生弹层");
+        WaitFor(() => popup.IsOpen && PresentationSource.FromVisual(popup.Child) is HwndSource { UsesPerPixelOpacity: false },
+            $"{popup.Name} 未打开原生非分层弹层");
         Pump();
+        var win10 = Environment.OSVersion.Version.Build is >= 10240 and < 22000;
         var frame = popup.Child as Border ?? (popup.Child as UserControl)?.Content as Border;
-        Assert(frame is { BorderBrush: SolidColorBrush outline } && frame.BorderThickness == new Thickness(1)
-            && frame.Background is SolidColorBrush background && outline.Color != background.Color, $"{popup.Name} 没有区别于底色的弹层轮廓");
+        Assert(frame is { Effect: null } && frame.BorderThickness == new Thickness(win10 ? 1 : 0),
+            $"{popup.Name} 未按系统版本使用弹层轮廓");
+        if (win10)
+            Assert(frame is { BorderBrush: SolidColorBrush outline, Background: SolidColorBrush background }
+                && outline.Color != background.Color, $"{popup.Name} 的 Windows 10 轮廓与底色相同");
     }
 
     private static bool DocumentContains(DependencyObject root, string text) => Elements<ChatMarkdownView>(root).Any(view =>

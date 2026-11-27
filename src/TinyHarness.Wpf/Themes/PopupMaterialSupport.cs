@@ -60,8 +60,7 @@ public static class PopupMaterialSupport
         if (root.GetValue(StateProperty) is PopupState) return;
         if (PresentationSource.FromVisual(root) is HwndSource source)
         {
-            // 弹层和宿主可能使用同一底色，边界不能依赖 DWM 是否绘制外缘。
-            if (GetReadingSurface(root))
+            if (WindowsVersion.IsWindows10 && !source.UsesPerPixelOpacity && GetReadingSurface(root))
             {
                 var frame = root as Border ?? (root as UserControl)?.Content as Border;
                 if (frame is not null && frame.BorderThickness == new Thickness(0)) WindowChromeSupport.ApplyFloatingOutline(frame);

@@ -10,6 +10,8 @@ Tiny Harness 是一套可嵌入 Windows 桌面应用的 .NET 10 AI 助手组件�
 
 ![Tiny Harness 的 Copilot 展开模型菜单，列出离线模型、星桥中转站和云舟中转站，并选中 nova-reasoner](docs/screenshots/chat-model-selection.png)
 
+配图来自 Windows 11，仅采集应用窗口和菜单内容，不包含由系统绘制的窗外阴影。
+
 ### 管理多个模型提供商
 
 在「AI 设置」中可同时保存多家提供商，分别配置端点、协议和模型目录。图中的「星桥中转站」和「云舟中转站」均为虚构示例，`.example` 地址与演示密钥不能用于实际连接。微信 Bot 可独立选模，也可在不绑定账号的情况下离线模拟单聊。
