@@ -1,0 +1,18 @@
+{
+  "Skill.Title": "Skill",
+  "Skill.Choose": "選擇 SKILL.md",
+  "Skill.Preview": "Skill 內容預覽",
+  "Skill.PendingPreview": "待核准：{0}（{1}）",
+  "Skill.Approve": "核准並儲存",
+  "Skill.Enable": "啟用",
+  "Skill.Disable": "停用",
+  "Skill.BuiltIn": "內建 · 唯讀",
+  "Skill.Enabled": "本機 · 已啟用",
+  "Skill.Disabled": "本機 · 已停用",
+  "Skill.Empty": "沒有可讀取的 Skill",
+  "Skill.Saved": "已儲存 Skill",
+  "Skill.ImportFailed": "無法預覽。請檢查檔案格式和目錄名稱，內建 Skill 無法覆寫。",
+  "Skill.SaveFailed": "未儲存 Skill。若版本或狀態已變更，請重新預覽後確認。",
+  "Skill.CatalogUnavailable": "暫時無法讀取 Skill 目錄。",
+  "Skill.ReferenceUnavailable": "本輪 Skill 無法使用或版本已變更。請重新選擇 Skill 後傳送。"
+}

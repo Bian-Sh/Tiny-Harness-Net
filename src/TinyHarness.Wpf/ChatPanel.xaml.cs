@@ -338,9 +338,10 @@ public partial class ChatPanel : UserControl
         }
         var draft = ActiveDraft;
         draft.Notice = null;
+        var skills = draft.ToolReferences.Where(item => item.Skill.HasValue).Select(item => item.Skill!.Value).Distinct().ToArray();
         try
         {
-            var request = hub.SendAsync(snapshot.Id, draft.Text, draft.Attachments.Select(item => item.Value).ToArray());
+            var request = hub.SendWithSkillsAsync(snapshot.Id, draft.Text, skills, draft.Attachments.Select(item => item.Value).ToArray());
             if (!request.IsFaulted && !request.IsCanceled)
             {
                 draft.Text = "";
@@ -354,6 +355,7 @@ public partial class ChatPanel : UserControl
             }
             await request;
         }
+        catch (SkillReferenceException) { draft.Notice = UiText.Get("Skill.ReferenceUnavailable"); }
         catch (ChatModelException error) { draft.Notice = error.Message; }
         catch (InvalidOperationException)
         {
@@ -389,8 +391,9 @@ public partial class ChatPanel : UserControl
         if (draft.Text != box.Text) TrackToolReferenceEdits(draft.ToolReferences, box.Text, e.Changes);
         draft.Text = box.Text;
         RenderComposer();
-        if (box.IsKeyboardFocused && !composing && !updatingReference)
-            _ = Dispatcher.InvokeAsync(() => { if (box.IsKeyboardFocused && !composing) RefreshTools(); }, DispatcherPriority.Input);
+        if (ShouldRefreshTools()) _ = Dispatcher.InvokeAsync(() => { if (ShouldRefreshTools()) RefreshTools(); }, DispatcherPriority.Input);
+
+        bool ShouldRefreshTools() => (box.IsKeyboardFocused || ToolsPopup.IsOpen) && !composing && !updatingReference;
     }
 
     private async void SuggestedPrompt_Click(object sender, RoutedEventArgs e)

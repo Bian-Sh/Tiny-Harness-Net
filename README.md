@@ -30,6 +30,7 @@ dotnet run --project samples/TinyHarness.Demo
 
 1. 在右侧 Copilot 中用离线模型发送「帮我制定一份活动计划」，在确认卡片上选择活动形式，查看流式生成的 Markdown 清单。左侧「活动计划」可把表单内容带入助手。右上角助手按钮切换停靠显隐；面板标题中的浮出按钮保留当前对话和草稿。
 2. 在左侧「微信模拟」发送同一句话，回复 `1` 或 `2`。可用 `/file` 获取当前清单，用 `/new` 开启新会话。微信会话独立保存在对话历史中，不会把桌面对话同步到微信，模拟不联网。
+3. 在桌面聊天点击 `@` 并选择 `activity-plan`，发送后完成活动形式确认。设置中的「Skill」可查看内置包，也可选择本地 `<id>/SKILL.md`，预览、批准、启用或停用。预览不会写配置；本地包只用于桌面会话。
 
 ## 接入实际服务
 
@@ -43,13 +44,15 @@ dotnet run --project samples/TinyHarness.Demo
 
 | 模块 | 用途与接入方式 |
 | --- | --- |
-| [TinyHarness.Core](src/TinyHarness.Core) | `ConversationHub` 管理会话、流式消息、追问与工具调用。宿主提供 `IConversationStore` 和 `IChatModel`，用 `ChatTool` 显式注册工具。 |
+| [TinyHarness.Core](src/TinyHarness.Core) | `ConversationHub` 管理会话、流式消息、追问与工具调用。宿主提供 `IConversationStore` 和 `IChatModel`，用 `ChatTool` 显式注册工具，可选 `SkillCatalog` 接入本地 Skill。 |
 | [TinyHarness.Wpf](src/TinyHarness.Wpf) | 嵌入 `ChatPanel`、`AiSettingsView` 或 `WechatSettingsView`，也可用 `AppearanceSettingsWindow`。用 `CustomCardRenderer` 扩展卡片，`ThemeService` 和 `WindowTitleBar` 统一外观。 |
 | [TinyHarness.Configuration](src/TinyHarness.Configuration) | `ConfigurationService` 管理服务商、模型目录和默认模型。宿主指定配置路径、`ISecretProtector` 和 `IProviderAdapter`。 |
 | [TinyHarness.OpenAI](src/TinyHarness.OpenAI) | 注册 `OpenAiAdapter`、`OpenAiResponsesAdapter` 和 `AnthropicMessagesAdapter`。默认构造使用档案中的代理，禁用自动重定向。 |
 | [TinyHarness.WeChat](src/TinyHarness.WeChat) | `WechatBot` 负责 iLink 扫码、轮询和收发；宿主回调通过 `IWechatReply` 回复文本、图片或文件。 |
 
 接入示例见 [WPF 样例宿主](samples/TinyHarness.Demo/MainWindow.xaml.cs) 和 [微信会话桥接](samples/TinyHarness.Demo/WechatConversationBridge.cs)。模块边界、公共契约和会话行为见 [设计文档](docs/design/tiny-harness/design.md)。
+
+Skill 格式可参考[随样例发布的活动计划](samples/TinyHarness.Demo/skills/builtin/activity-plan/SKILL.md)：`---` 包围 JSON 声明，其后是 Markdown。宿主指定内置目录和独立的用户批准目录；旧宿主无需配置。Skill 正文在当前轮加载到模型指令，不执行包内脚本，也不注册新工具。`ChatTool.RequiresSkill` 可限制工具只在已加载且声明该工具的轮次中可用。不要向将发送给模型的 Skill 正文写入密钥或敏感数据。
 
 ## 构建、测试和发布
 

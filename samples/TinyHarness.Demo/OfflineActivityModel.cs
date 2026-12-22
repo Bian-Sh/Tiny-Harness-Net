@@ -10,6 +10,7 @@ internal sealed class OfflineActivityModel(int delayMilliseconds) : IChatModel
     public const string Prompt = "帮我制定一份活动计划";
     public const string Instructions = "你是活动计划助手。优先提供简洁且可执行的清单；只有缺少关键选择时才使用 ask_user。";
     private const string PlanToolName = "make_activity_plan";
+    private const string SkillPlanToolName = "make_skill_activity_plan";
 
     private const string Question = """
         {"title":"确认活动形式","question":"你想安排哪种活动？","fields":[
@@ -49,6 +50,12 @@ internal sealed class OfflineActivityModel(int delayMilliseconds) : IChatModel
             """);
     });
 
+    public static ChatTool SkillPlanTool { get; } = PlanTool with
+    {
+        Definition = PlanTool.Definition with { Name = SkillPlanToolName },
+        RequiresSkill = true
+    };
+
     public async IAsyncEnumerable<ModelEvent> StreamAsync(ModelRequest request, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var latest = request.Messages.Last();
@@ -60,14 +67,25 @@ internal sealed class OfflineActivityModel(int delayMilliseconds) : IChatModel
                 ? selected.GetString() : null;
             if (format is "workshop" or "meeting")
             {
-                yield return new ToolRequested(new(Guid.NewGuid().ToString("N"), PlanToolName, JsonSerializer.Serialize(new { format })));
+                var tool = request.Tools.Any(item => item.Name == SkillPlanToolName) ? SkillPlanToolName : PlanToolName;
+                yield return new ToolRequested(new(Guid.NewGuid().ToString("N"), tool, JsonSerializer.Serialize(new { format })));
                 yield break;
             }
             yield return new TextDelta("已关闭确认。可先确认活动目标、参与人数、场地和时间，再安排详细议程。");
             yield break;
         }
 
-        if (latest.Role == ChatRole.User && latest.Text.Contains("活动", StringComparison.Ordinal) && request.Tools.Any(tool => tool.Name == "ask_user"))
+        if (latest.Role == ChatRole.User && latest.Text.Contains("活动", StringComparison.Ordinal) &&
+            !request.Tools.Any(tool => tool.Name == SkillPlanToolName) && request.Tools.Any(tool => tool.Name == "load_skill") &&
+            request.Instructions?.Contains("activity-plan:", StringComparison.Ordinal) == true)
+        {
+            yield return new ToolRequested(new(Guid.NewGuid().ToString("N"), "load_skill", """{"id":"activity-plan"}"""));
+            yield break;
+        }
+
+        if ((latest.Role == ChatRole.User && (latest.Text.Contains("活动", StringComparison.Ordinal) ||
+                request.Tools.Any(tool => tool.Name == SkillPlanToolName) && latest.Text.Contains("@activity-plan", StringComparison.Ordinal)) ||
+                latest.Role == ChatRole.Tool && latest.DisplayTitle == "load_skill") && request.Tools.Any(tool => tool.Name == "ask_user"))
         {
             yield return new TextDelta("我先确认活动形式，再给你一份清单。");
             await Delay(cancellationToken);
@@ -75,7 +93,7 @@ internal sealed class OfflineActivityModel(int delayMilliseconds) : IChatModel
             yield break;
         }
 
-        var text = latest.Role == ChatRole.Tool && latest.DisplayTitle == PlanToolName
+        var text = latest.Role == ChatRole.Tool && latest.DisplayTitle is PlanToolName or SkillPlanToolName
             ? latest.Text
             : latest.Attachments is { Count: > 0 } media
                 ? $"收到 {media.Count.ToString(CultureInfo.InvariantCulture)} 个附件。当前为离线样例，不分析附件内容。"

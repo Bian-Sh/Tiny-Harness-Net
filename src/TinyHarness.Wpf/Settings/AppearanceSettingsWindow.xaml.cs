@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TinyHarness.Configuration;
+using TinyHarness.Core;
 using TinyHarness.Wpf.Localization;
 using TinyHarness.Wpf.Theming;
 
@@ -16,8 +17,14 @@ public partial class AppearanceSettingsWindow : Window
 {
     private readonly ConfigurationService configuration;
     private readonly DispatcherTimer toastTimer = new() { Interval = TimeSpan.FromSeconds(2) };
-    private FrameworkElement[] Sections => [GeneralSectionControl, ThemeSectionControl, AiModelSectionControl, WechatSectionControl];
-    private Button[] NavButtons => [GeneralNavButton, ThemeNavButton, AiModelNavButton, WechatNavButton];
+    private SkillSettingsView? skillSection;
+    private Button? skillNav;
+    private FrameworkElement[] Sections => skillSection is not null
+        ? [GeneralSectionControl, ThemeSectionControl, AiModelSectionControl, WechatSectionControl, skillSection]
+        : [GeneralSectionControl, ThemeSectionControl, AiModelSectionControl, WechatSectionControl];
+    private Button[] NavButtons => skillNav is not null
+        ? [GeneralNavButton, ThemeNavButton, AiModelNavButton, WechatNavButton, skillNav]
+        : [GeneralNavButton, ThemeNavButton, AiModelNavButton, WechatNavButton];
     private string? pendingSection;
     private int refreshQueued;
     private bool closed;
@@ -25,7 +32,9 @@ public partial class AppearanceSettingsWindow : Window
     public string ActiveSectionName { get; private set; } = nameof(GeneralSectionControl);
     public WechatSettingsView Wechat => WechatSectionControl;
 
-    public AppearanceSettingsWindow(ConfigurationService configuration)
+    public AppearanceSettingsWindow(ConfigurationService configuration) : this(configuration, null) { }
+
+    public AppearanceSettingsWindow(ConfigurationService configuration, SkillCatalog? skills)
     {
         this.configuration = configuration;
         InitializeComponent();
@@ -45,6 +54,7 @@ public partial class AppearanceSettingsWindow : Window
         Wechat.OpenAiSettings += () => NavigateToSection(nameof(AiModelSectionControl));
         AiModelSectionControl.Configure(configuration);
         Wechat.Configure(configuration);
+        if (skills is not null) AddSkillSection(skills);
         configuration.Changed += QueueWechatRefresh;
         SetActiveNavButton(ActiveSectionName);
 
@@ -62,6 +72,20 @@ public partial class AppearanceSettingsWindow : Window
             if (UiText.Current.LoadWarning is { } languageWarning) ShowSaveToast(UiText.Get(languageWarning), true);
         }));
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { Close(); e.Handled = true; } };
+    }
+
+    private void AddSkillSection(SkillCatalog skills)
+    {
+        skillSection = new SkillSettingsView { Name = "SkillSectionControl", Margin = new Thickness(0, 18, 0, 0) };
+        skillSection.Configure(skills);
+        RegisterName(skillSection.Name, skillSection);
+        SettingsContentPanel.Children.Insert(SettingsContentPanel.Children.IndexOf(BottomScrollSpacer), skillSection);
+
+        skillNav = new Button { Name = "SkillNavButton", Tag = skillSection.Name, Style = (Style)FindResource("SettingsNavButtonStyle") };
+        UiText.Bind(skillNav, ContentControl.ContentProperty, "Skill.Title");
+        skillNav.Click += SettingsNavButton_Click;
+        RegisterName(skillNav.Name, skillNav);
+        SettingsNavPanel.Children.Add(skillNav);
     }
 
     public void NavigateToSection(string sectionName)
@@ -161,7 +185,7 @@ public partial class AppearanceSettingsWindow : Window
     {
         if (!SettingsScrollViewer.IsLoaded || SettingsScrollViewer.ViewportHeight <= 0 || !WechatSectionControl.IsLoaded) return;
         var withoutSpacer = SettingsContentPanel.ActualHeight - BottomScrollSpacer.ActualHeight;
-        var required = Math.Max(0, GetSectionOffset(WechatSectionControl) + SettingsScrollViewer.ViewportHeight - withoutSpacer);
+        var required = Math.Max(0, GetSectionOffset(Sections[^1]) + SettingsScrollViewer.ViewportHeight - withoutSpacer);
         if (Math.Abs(BottomScrollSpacer.Height - required) > .5) BottomScrollSpacer.Height = required;
     }
 

@@ -15,7 +15,7 @@
         <Grid><Grid.RowDefinitions><RowDefinition Height="36" /><RowDefinition Height="*" /></Grid.RowDefinitions>
             <controls:WindowTitleBar Grid.Row="0" BrandingVisibility="Visible" ApplicationToolsVisibility="Collapsed" />
             <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="124" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                <ScrollViewer x:Name="SettingsNavScrollViewer" Grid.Column="0" Margin="16,20,8,20" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False" infra:ScrollWheelRouter.IsEnabled="True"><StackPanel>
+                <ScrollViewer x:Name="SettingsNavScrollViewer" Grid.Column="0" Margin="16,20,8,20" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False" infra:ScrollWheelRouter.IsEnabled="True"><StackPanel x:Name="SettingsNavPanel">
                     <Button x:Name="GeneralNavButton" Style="{StaticResource SettingsNavButtonStyle}" Content="{loc:Text Shell.General}" Tag="GeneralSectionControl" Click="SettingsNavButton_Click" />
                     <Button x:Name="ThemeNavButton" Style="{StaticResource SettingsNavButtonStyle}" Content="{loc:Text Shell.Theme}" Tag="ThemeSectionControl" Click="SettingsNavButton_Click" />
                     <Button x:Name="AiModelNavButton" Style="{StaticResource SettingsNavButtonStyle}" Content="{loc:Text Shell.AiSettings}" Tag="AiModelSectionControl" Click="SettingsNavButton_Click" />

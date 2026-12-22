@@ -454,7 +454,7 @@
               <Canvas x:Name="ToolReferenceHighlights" IsHitTestVisible="False" ClipToBounds="True"/>
               <controls:PlaceholderTextBox x:Name="InputTextBox" PlaceholderText="{loc:Text Assistant.ComposerPlaceholder}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="62" MaxHeight="160" VerticalScrollBarVisibility="Auto" Background="Transparent" BorderThickness="0" Padding="6,6" FontSize="13" Foreground="{DynamicResource TinyHarness.Text}" PreviewKeyDown="Input_KeyDown" TextChanged="Input_TextChanged" LayoutUpdated="ToolReferenceHighlights_LayoutUpdated" AutomationProperties.Name="{loc:Text Assistant.ComposerName}"/>
             </Grid>
-            <Popup x:Name="ToolsPopup" services:PopupMaterialSupport.Enabled="True" Placement="Top" PlacementTarget="{Binding ElementName=InputCard}" VerticalOffset="-6" StaysOpen="False" AllowsTransparency="False">
+            <Popup x:Name="ToolsPopup" services:PopupMaterialSupport.Enabled="True" Placement="Top" PlacementTarget="{Binding ElementName=InputCard}" VerticalOffset="-6" StaysOpen="False" AllowsTransparency="False" Closed="ToolsPopup_Closed">
               <Border services:PopupMaterialSupport.ReadingSurface="True" Width="{Binding ActualWidth,ElementName=InputCard}" Padding="10" Background="{DynamicResource TinyHarness.PopupSurface}" TextElement.Foreground="{DynamicResource TinyHarness.Text}" PreviewKeyDown="ToolsPopup_KeyDown">
                 <Grid>
                   <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -467,12 +467,17 @@
                     </Style></ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate><DataTemplate>
                       <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions>
                         <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Foreground="{DynamicResource TinyHarness.Text}" TextTrimming="CharacterEllipsis"/>
-                        <Border Grid.Column="1" Background="Transparent" Padding="4" ToolTip="{Binding Description}" AutomationProperties.Name="{loc:Text Assistant.SkillDescription}" AutomationProperties.HelpText="{Binding Description}">
+                        <TextBlock x:Name="SkillChoiceLabel" Grid.Column="1" Text="Skill" VerticalAlignment="Center" Margin="5,0,4,0" Foreground="{DynamicResource TinyHarness.Muted}" FontSize="11" Visibility="Collapsed"/>
+                        <Border x:Name="SkillDescriptionIcon" Grid.Column="2" Background="Transparent" Padding="4" ToolTipService.Placement="Mouse" AutomationProperties.Name="{loc:Text Assistant.SkillDescription}" AutomationProperties.HelpText="{Binding Description}">
+                          <Border.ToolTip><ToolTip MaxWidth="320"><TextBlock Text="{Binding PlacementTarget.DataContext.Description,RelativeSource={RelativeSource AncestorType=ToolTip}}" TextWrapping="Wrap"/></ToolTip></Border.ToolTip>
                           <controls:AppIcon Kind="ErrorCircle" Width="14" Height="14" Foreground="{DynamicResource TinyHarness.Muted}"/>
                         </Border>
                       </Grid>
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsSkill, FallbackValue=False}" Value="True"><Setter TargetName="SkillChoiceLabel" Property="Visibility" Value="Visible"/></DataTrigger>
+                      </DataTemplate.Triggers>
                     </DataTemplate></ListBox.ItemTemplate>
                   </ListBox>
                   <TextBlock x:Name="ToolsEmptyText" Text="{loc:Text Assistant.NoMatchingSkills}" Foreground="{DynamicResource TinyHarness.Muted}" TextWrapping="Wrap" Margin="8" Visibility="Collapsed" IsHitTestVisible="False"/>

@@ -1,0 +1,18 @@
+{
+  "Skill.Title": "Skills",
+  "Skill.Choose": "Choose SKILL.md",
+  "Skill.Preview": "Skill preview",
+  "Skill.PendingPreview": "Review before approval: {0} ({1})",
+  "Skill.Approve": "Approve and save",
+  "Skill.Enable": "Enable",
+  "Skill.Disable": "Disable",
+  "Skill.BuiltIn": "Built-in (read-only)",
+  "Skill.Enabled": "Local (enabled)",
+  "Skill.Disabled": "Local (disabled)",
+  "Skill.Empty": "No readable skills",
+  "Skill.Saved": "Skill saved",
+  "Skill.ImportFailed": "Could not preview the file. Check the format and folder name. Built-in skills cannot be replaced.",
+  "Skill.SaveFailed": "Skill not saved. If its version or state changed, preview it again before approving.",
+  "Skill.CatalogUnavailable": "Could not read the skill catalog.",
+  "Skill.ReferenceUnavailable": "A skill in this message is unavailable or changed. Select the skill again before sending."
+}

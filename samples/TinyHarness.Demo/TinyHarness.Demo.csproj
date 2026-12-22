@@ -14,5 +14,6 @@
     <ProjectReference Include="../../src/TinyHarness.WeChat/TinyHarness.WeChat.csproj" />
     <ProjectReference Include="../../src/TinyHarness.Wpf/TinyHarness.Wpf.csproj" />
     <InternalsVisibleTo Include="TinyHarness.Demo.Tests" />
+    <None Update="skills/builtin/**/SKILL.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

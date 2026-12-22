@@ -25,7 +25,10 @@ public sealed record ChatMessage(ChatRole Role, string Text, IReadOnlyList<ChatA
 
 public sealed record ToolDefinition(string Name, string Description, string InputSchemaJson);
 public sealed record ToolCall(string Id, string Name, string ArgumentsJson);
-public sealed record ChatTool(ToolDefinition Definition, Func<JsonElement, CancellationToken, Task<string>> Execute);
+public sealed record ChatTool(ToolDefinition Definition, Func<JsonElement, CancellationToken, Task<string>> Execute)
+{
+    public bool RequiresSkill { get; init; }
+}
 
 public sealed record ModelRequest(string Model, string? Thinking, IReadOnlyList<ChatMessage> Messages,
     IReadOnlyList<ToolDefinition> Tools, string? Instructions = null, Guid? ConversationId = null, Guid? TurnId = null);

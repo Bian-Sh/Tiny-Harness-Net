@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource lifetime = new();
     private readonly ConfigurationService configuration;
     private readonly ConversationHub hub;
+    private readonly SkillCatalog skills;
     private readonly ChatPanel chat;
     private readonly bool offlineSandbox;
     private readonly bool background;
@@ -51,8 +52,10 @@ public partial class MainWindow : Window
         ThemeService.Current.RegisterWindow(this);
         var offline = OfflineActivityModel.Binding();
         var secrets = new DpapiSecretProtector();
+        skills = new SkillCatalog(Path.Combine(AppContext.BaseDirectory, "skills", "builtin"), Path.Combine(dataDirectory, "skills", "approved"));
         hub = new ConversationHub(new FileConversationStore(Path.Combine(dataDirectory, "history")), configuration.Resolve,
-            [OfflineActivityModel.PlanTool], OfflineActivityModel.Instructions, () => configuration.MaxConcurrentSessions);
+            [OfflineActivityModel.PlanTool, OfflineActivityModel.SkillPlanTool], OfflineActivityModel.Instructions,
+            () => configuration.MaxConcurrentSessions, skills, source => source == "desktop");
         bridge = new(hub, () => configuration.WechatDefault, offline.Selection, dataDirectory);
         var state = new WechatFileStateStore(Path.Combine(dataDirectory, "wechat-state.bin"), secrets.Protect, secrets.Unprotect);
         bot = new(wechatClient, state, bridge.HandleLiveAsync);
@@ -91,7 +94,7 @@ public partial class MainWindow : Window
         if (settings is null)
         {
             var owner = source ?? this;
-            settings = new AppearanceSettingsWindow(configuration) { Owner = owner, ShowActivated = !background && owner.IsActive };
+            settings = new AppearanceSettingsWindow(configuration, skills) { Owner = owner, ShowActivated = !background && owner.IsActive };
             settings.Wechat.PairingRequested += PairingRequested;
             settings.Wechat.ConnectionRequested += ConnectionRequested;
             settings.Wechat.UnbindRequested += UnbindRequested;

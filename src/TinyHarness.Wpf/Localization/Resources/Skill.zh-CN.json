@@ -1,0 +1,18 @@
+{
+  "Skill.Title": "Skill",
+  "Skill.Choose": "选择 SKILL.md",
+  "Skill.Preview": "Skill 内容预览",
+  "Skill.PendingPreview": "待批准：{0}（{1}）",
+  "Skill.Approve": "批准并保存",
+  "Skill.Enable": "启用",
+  "Skill.Disable": "停用",
+  "Skill.BuiltIn": "内置 · 只读",
+  "Skill.Enabled": "本地 · 已启用",
+  "Skill.Disabled": "本地 · 已停用",
+  "Skill.Empty": "没有可读取的 Skill",
+  "Skill.Saved": "已保存 Skill",
+  "Skill.ImportFailed": "无法预览。请检查文件格式和目录名，内置 Skill 不可覆盖。",
+  "Skill.SaveFailed": "未保存 Skill。若版本或状态已经变化，请重新预览后确认。",
+  "Skill.CatalogUnavailable": "暂时无法读取 Skill 目录。",
+  "Skill.ReferenceUnavailable": "本轮 Skill 不可用或版本已变化。请重新选择 Skill 后发送。"
+}

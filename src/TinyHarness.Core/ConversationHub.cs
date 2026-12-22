@@ -13,21 +13,34 @@ public sealed class ConversationHub
     private readonly Func<ModelSelection, ModelBinding> resolve;
     private readonly Dictionary<string, ChatTool> tools;
     private readonly ToolDefinition[] definitions;
+    private readonly ToolDefinition[] globalTools;
+    private readonly ToolDefinition[] scopedTools;
+    private readonly SkillCatalog? skills;
+    private readonly Func<string, bool>? useSkillsForSource;
     private readonly string? instructions;
     private readonly Func<int>? maxConcurrentSessions;
     private readonly Dictionary<Guid, Session> sessions;
 
     public ConversationHub(IConversationStore store, Func<ModelSelection, ModelBinding> resolve,
         IEnumerable<ChatTool>? tools = null, string? instructions = null, Func<int>? maxConcurrentSessions = null)
+        : this(store, resolve, tools, instructions, maxConcurrentSessions, null) { }
+
+    public ConversationHub(IConversationStore store, Func<ModelSelection, ModelBinding> resolve,
+        IEnumerable<ChatTool>? tools, string? instructions, Func<int>? maxConcurrentSessions, SkillCatalog? skills,
+        Func<string, bool>? useSkillsForSource = null)
     {
         this.store = store;
         this.resolve = resolve;
         this.instructions = instructions;
         this.maxConcurrentSessions = maxConcurrentSessions;
+        this.skills = skills;
+        this.useSkillsForSource = useSkillsForSource;
         this.tools = (tools ?? []).ToDictionary(tool => tool.Definition.Name, StringComparer.Ordinal);
-        if (this.tools.ContainsKey(AskQuestions.ToolName) || this.tools.Count > 32)
-            throw new ArgumentException("工具名 ask_user 保留；最多注册 32 个自定义工具。", nameof(tools));
-        definitions = [AskQuestions.Definition, .. this.tools.Values.Select(tool => tool.Definition)];
+        if (this.tools.ContainsKey(AskQuestions.ToolName) || skills is not null && this.tools.ContainsKey(SkillTurn.LoadTool.Name) || this.tools.Count > 32)
+            throw new ArgumentException("工具名 ask_user 及 Skill 模式下的 load_skill 保留；最多注册 32 个自定义工具。", nameof(tools));
+        globalTools = [AskQuestions.Definition, .. this.tools.Values.Where(tool => !tool.RequiresSkill).Select(tool => tool.Definition)];
+        scopedTools = this.tools.Values.Where(tool => tool.RequiresSkill).Select(tool => tool.Definition).ToArray();
+        definitions = [.. globalTools, .. scopedTools];
         sessions = store.Load().Select(snapshot => new Session(snapshot with
         {
             State = snapshot.IsBusy ? TurnState.Stopped : snapshot.State,
@@ -36,7 +49,13 @@ public sealed class ConversationHub
     }
 
     public event Action<Guid>? Changed;
-    public IReadOnlyList<ToolDefinition> ListTools() => Array.AsReadOnly(definitions);
+    public IReadOnlyList<ToolDefinition> ListTools() => Array.AsReadOnly(globalTools);
+
+    public IReadOnlyList<SkillInfo> ListSkills(Guid id)
+    {
+        var snapshot = Get(id);
+        return skills is not null && AllowsSkills(snapshot.Source) ? new SkillTurn(skills, definitions).Available : [];
+    }
 
     public IReadOnlyList<ConversationSnapshot> List()
     {
@@ -99,10 +118,15 @@ public sealed class ConversationHub
         return true;
     }
 
-    public async Task<ConversationSnapshot> SendAsync(Guid id, string text, IReadOnlyList<ChatAttachment>? attachments = null,
+    public Task<ConversationSnapshot> SendAsync(Guid id, string text, IReadOnlyList<ChatAttachment>? attachments = null,
         CancellationToken cancellationToken = default)
+        => SendWithSkillsAsync(id, text, [], attachments, cancellationToken);
+
+    public async Task<ConversationSnapshot> SendWithSkillsAsync(Guid id, string text, IReadOnlyList<SkillReference> references,
+        IReadOnlyList<ChatAttachment>? attachments = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        ArgumentNullException.ThrowIfNull(references);
         text = text?.Trim() ?? "";
         if (text.Length > 32 * 1024) throw new InvalidOperationException("消息文字超过长度上限。");
         var media = Capture(attachments);
@@ -112,6 +136,7 @@ public sealed class ConversationHub
         Turn turn;
         List<ChatMessage> messages;
         ModelBinding binding;
+        SkillTurn? skillTurn = null;
         lock (gate)
         {
             session = Find(id);
@@ -121,6 +146,12 @@ public sealed class ConversationHub
             binding = resolve(session.Snapshot.Selection);
             if (text.Length == 0 && !media.Any(item => Supports(binding.Capabilities, item)))
                 throw new InvalidOperationException("当前模型不支持直接读取这些附件。请添加说明文字或切换模型。");
+            if (skills is not null && binding.Capabilities.Tools && AllowsSkills(session.Snapshot.Source))
+            {
+                skillTurn = new SkillTurn(skills, definitions);
+                skillTurn.LoadInitial(references);
+            }
+            else if (references.Count != 0) throw new SkillReferenceException("当前模型或通道不支持 Skill。");
             turn = new Turn(CancellationTokenSource.CreateLinkedTokenSource(cancellationToken), session.Snapshot.Messages.Count);
             messages = [.. session.Snapshot.Messages, new(ChatRole.User, text, media, TurnId: turn.Id)];
             session.Turn = turn;
@@ -137,7 +168,7 @@ public sealed class ConversationHub
         string? error = null;
         try
         {
-            await RunModelAsync(session, turn, binding, messages).ConfigureAwait(false);
+            await RunModelAsync(session, turn, binding, messages, skillTurn).ConfigureAwait(false);
             state = TurnState.Completed;
         }
         catch (OperationCanceledException) when (turn.Cancellation.IsCancellationRequested) { state = TurnState.Stopped; }
@@ -201,15 +232,20 @@ public sealed class ConversationHub
         }
     }
 
-    private async Task RunModelAsync(Session session, Turn turn, ModelBinding binding, List<ChatMessage> messages)
+    private bool AllowsSkills(string source) => useSkillsForSource?.Invoke(source) != false;
+
+    private async Task RunModelAsync(Session session, Turn turn, ModelBinding binding, List<ChatMessage> messages, SkillTurn? skillTurn)
     {
         var token = turn.Cancellation.Token;
-        IReadOnlyList<ToolDefinition> allowedTools = binding.Capabilities.Tools ? definitions : [];
         var knownCallIds = messages.Where(item => !item.IsPartial).SelectMany(item => item.ToolCalls ?? [])
             .Select(call => call.Id).ToHashSet(StringComparer.Ordinal);
         for (var step = 0; step < MaxModelSteps; step++)
         {
             token.ThrowIfCancellationRequested();
+            skillTurn?.RequireCurrent();
+            // 同一步的调用只能使用这一步已展示的工具，加载 Skill 不追溯扩大权限。
+            IReadOnlyList<ToolDefinition> allowedTools = binding.Capabilities.Tools ? skillTurn?.Tools(globalTools, scopedTools) ?? globalTools : [];
+            var allowedNames = allowedTools.Select(tool => tool.Name).ToHashSet(StringComparer.Ordinal);
             var history = messages.Where(item => !item.IsPartial);
             if (!binding.Capabilities.Tools)
                 history = history.Where(item => item.Role != ChatRole.Tool && (item.Role != ChatRole.Assistant || item.Text.Length != 0));
@@ -221,7 +257,7 @@ public sealed class ConversationHub
                     Attachments = item.TurnId == turn.Id ? item.Attachments?.Where(media => Supports(binding.Capabilities, media)).ToArray() : null,
                     Text = item.TurnId != turn.Id && item is { Role: ChatRole.User, Text.Length: 0, Attachments.Count: > 0 }
                         ? "（历史附件未再次发送）" : item.Text
-                }).ToArray(), allowedTools, instructions, session.Snapshot.Id, turn.Id);
+                }).ToArray(), allowedTools, skillTurn?.Instructions(instructions) ?? instructions, session.Snapshot.Id, turn.Id);
             var text = new StringBuilder();
             var thinking = new StringBuilder();
             var calls = new List<ToolCall>();
@@ -249,13 +285,19 @@ public sealed class ConversationHub
             }, token).ConfigureAwait(false);
 
             token.ThrowIfCancellationRequested();
+            skillTurn?.RequireCurrent();
             if (text.Length == 0 && calls.Count == 0) throw new ChatModelException("模型没有返回可用的回复。");
             WriteAssistant(partial: false);
             if (calls.Count == 0) return;
 
             foreach (var call in calls)
             {
-                var result = await ExecuteToolAsync(session, turn, messages, call).ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                skillTurn?.RequireCurrent();
+                var result = allowedNames.Contains(call.Name)
+                    ? await ExecuteToolAsync(session, turn, messages, call, skillTurn).ConfigureAwait(false)
+                    : tools.ContainsKey(call.Name) ? "{\"status\":\"error\",\"reason\":\"skill_required\"}" : "{\"status\":\"error\",\"reason\":\"unknown_tool\"}";
+                skillTurn?.RequireCurrent();
                 token.ThrowIfCancellationRequested();
                 messages.Add(new(ChatRole.Tool, result, ToolCallId: call.Id, DisplayTitle: call.Name, TurnId: turn.Id));
                 Publish(session, turn, messages, TurnState.Running);
@@ -272,17 +314,15 @@ public sealed class ConversationHub
         throw new ChatModelException("本轮工具调用次数已达上限。请缩小问题范围后重试。");
     }
 
-    private async Task<string> ExecuteToolAsync(Session session, Turn turn, List<ChatMessage> messages, ToolCall call)
+    private async Task<string> ExecuteToolAsync(Session session, Turn turn, List<ChatMessage> messages, ToolCall call, SkillTurn? skillTurn)
     {
         var token = turn.Cancellation.Token;
-        if (call.Name != AskQuestions.ToolName && !tools.ContainsKey(call.Name))
-            return "{\"status\":\"error\",\"reason\":\"unknown_tool\"}";
         string result;
         try
         {
             using var json = JsonDocument.Parse(call.ArgumentsJson);
             if (json.RootElement.ValueKind != JsonValueKind.Object) throw new FormatException();
-            result = call.Name == AskQuestions.ToolName
+            result = skillTurn is not null && call.Name == SkillTurn.LoadTool.Name ? skillTurn.LoadFromModel(json.RootElement) : call.Name == AskQuestions.ToolName
                 ? await WaitForAnswerAsync(session, turn, messages, AskQuestions.Parse(json.RootElement)).ConfigureAwait(false)
                 : await tools[call.Name].Execute(json.RootElement.Clone(), token).WaitAsync(token).ConfigureAwait(false);
             if (result.Length > 32 * 1024) return "{\"status\":\"error\",\"reason\":\"result_too_large\"}";

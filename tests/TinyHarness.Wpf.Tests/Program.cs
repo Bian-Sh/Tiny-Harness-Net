@@ -33,7 +33,8 @@ internal static partial class Program
                 return 0;
             }
             Run(args.Length == 2 && args[0] == "--snapshots" ? args[1] : null);
-            Console.WriteLine("通过：独立 WPF 宿主、原始控件布局、流式停止、重建草稿、工具调度、题卡、附件、失败恢复与只读历史。");
+            CheckSkills(args.Length == 2 && args[0] == "--snapshots" ? args[1] : null);
+            Console.WriteLine("通过：独立 WPF 宿主、原始控件布局、流式停止、重建草稿、工具调度、题卡、附件、失败恢复、只读历史与 Skill 审批和引用。");
             return 0;
         }
         catch (Exception error)
